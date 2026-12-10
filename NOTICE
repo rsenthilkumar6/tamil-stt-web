@@ -1,0 +1,26 @@
+tamil-stt-web
+Copyright 2026 Senthil (rsenthilkumar6)
+
+This page is a derivative work of the Shruti browser example by Udgam Labs
+(https://github.com/udgamlabs/shruti, Apache-2.0): shruti-worker.js,
+capture-worklet.js and the needle/ folder come from that repository.
+
+This product includes:
+
+- Shruti Tamil speech-to-text model (shruti-tamil.cact, 29,743,335 bytes,
+  SHA-256 8202f454350fb9ca2d2115ef5e81332c99de93b7c2f7c06fc9d2457995a4dec8)
+  by Udgam Labs, Apache-2.0: https://huggingface.co/udgamlabs/shruti-tamil
+  The model weights are built on Cactus Whistle by Cactus Compute, Inc.
+  (Apache-2.0) and are a modified version of Shruti Hindi (Udgam Labs).
+
+- Cactus needle engine, WebAssembly build (needle/needle.js, needle/needle.wasm,
+  LICENSE.txt, NOTICE.txt) by Cactus Compute, Inc., Apache-2.0, copied
+  unmodified: https://github.com/cactus-compute/needle
+
+Training data credits (from the model card): AI4Bharat IndicVoices and
+Kathbath (CC-BY-4.0), SPRING-INX Tamil R1/R2 (SPRING Lab, IIT Madras,
+CC-BY-4.0), ARTPARK-IISc Vaani (CC-BY-4.0), LibriSpeech (CC-BY-4.0),
+Mozilla Common Voice 17 English (CC0), AI4Bharat NPTEL (CC-BY-4.0).
+
+The sample clip in samples/tamil-sample.wav carries its own licence note
+in samples/README.md.

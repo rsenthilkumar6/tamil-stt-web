@@ -1,0 +1,5 @@
+# test clips and scratch stay out of git
+test-clips/*
+!test-clips/.gitkeep
+*.log
+__pycache__/

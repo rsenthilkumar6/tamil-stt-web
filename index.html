@@ -1,0 +1,430 @@
+<!doctype html>
+<!--
+  தமிழ் STT — Tamil speech to text, entirely inside this page.
+
+  Based on the Shruti browser example by Udgam Labs (Apache-2.0):
+  https://github.com/udgamlabs/shruti — the worker, the AudioWorklet capture and the
+  Cactus needle WebAssembly engine are from that repo, with its notices kept.
+
+  Serve this folder over http and open it (the microphone needs http://localhost or https):
+      python3 -m http.server 8000      then open http://localhost:8000
+
+  The model (shruti-tamil.cact, 29.7 MB) downloads once — from this site by default
+  (?src=bundled) or from Hugging Face (?src=hf) — is SHA-256 checked, and is kept in
+  Cache Storage; a service worker caches the page itself, so after the first load the
+  whole page works offline. Audio is converted to 16 kHz mono in the page and never
+  leaves the device. No build step, no dependencies, no server inference.
+-->
+<html lang="ta">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f3d3e">
+<meta name="description" content="Tamil speech to text that runs entirely in your browser — offline, private, free. Tamil + English + code-mixed speech.">
+<title>தமிழ் பேச்சு → உரை · Tamil speech to text, offline in your browser</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #14231f; --paper: #f7f5f0; --card: #ffffff;
+    --graphite: #5c6663; --rule: #e2ded4;
+    --signal: #b3402a; --accent: #0f3d3e; --accent-ink: #ffffff;
+    --rec: #b3402a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--paper); color: var(--ink);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", "Noto Sans Tamil", "Tamil Sangam MN", sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  main { max-width: 680px; margin: 0 auto; padding: 28px 16px calc(48px + env(safe-area-inset-bottom)); }
+  .label { margin: 0; font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--graphite); }
+  h1 { margin: 8px 0 4px; font-size: clamp(28px, 7vw, 40px); font-weight: 600; letter-spacing: -.01em; color: var(--accent); }
+  .sub { margin: 0 0 20px; color: var(--graphite); font-size: 15px; }
+  .sub .en { display: block; font-size: 13px; opacity: .85; }
+
+  .card { background: var(--card); border: 1px solid var(--rule); border-radius: 14px; padding: 18px; margin-bottom: 14px; }
+
+  progress { display: block; width: 100%; height: 6px; margin: 10px 0 2px; accent-color: var(--accent); border-radius: 3px; overflow: hidden; }
+
+  .controls { display: grid; gap: 10px; margin-top: 14px; }
+  button, .file {
+    font: inherit; border: 1px solid var(--accent); border-radius: 12px;
+    background: var(--accent); color: var(--accent-ink);
+    padding: 14px 18px; min-height: 52px; cursor: pointer;
+    font-size: 16px; touch-action: manipulation;
+  }
+  button .en { display: block; font-size: 12px; opacity: .8; font-weight: 400; }
+  .file { position: relative; background: var(--card); color: var(--ink); border-color: var(--rule); }
+  .file input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+  button:disabled, .file:has(input:disabled) { opacity: .4; cursor: not-allowed; }
+  button:focus-visible, .file:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  #record.recording { background: var(--rec); border-color: var(--rec); animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(179, 64, 42, .35); } 50% { box-shadow: 0 0 0 12px rgba(179, 64, 42, 0); } }
+
+  #output {
+    min-height: 130px; margin: 0; padding: 16px;
+    border: 1px solid var(--rule); border-radius: 12px; background: var(--card);
+    font-size: 24px; line-height: 1.75; overflow-wrap: anywhere;
+  }
+  #output:empty::before { content: attr(data-placeholder); color: var(--graphite); opacity: .6; font-size: 18px; }
+  .meta { min-height: 1.5em; margin: 8px 0 0; font-size: 14px; color: var(--graphite); }
+  #error { color: var(--signal); }
+
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .actions button { background: var(--card); color: var(--ink); border-color: var(--rule); min-height: 44px; padding: 10px 14px; font-size: 14px; }
+  .link { padding: 0; border: 0; background: none; color: var(--graphite); font-size: 13px; text-decoration: underline; min-height: 0; }
+  .privacy { display: flex; gap: 8px; align-items: flex-start; margin: 0; font-size: 13px; color: var(--graphite); }
+  footer { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--graphite); }
+  a { color: var(--accent); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <p class="label">Shruti Tamil · Udgam Labs · runs in your browser</p>
+  <h1>தமிழ் பேச்சு → உரை</h1>
+  <p class="sub">
+    தமிழ், ஆங்கிலம், கலப்பான பேச்சு — எல்லாம் இந்தப் பக்கத்திலேயே உரையாக.
+    <span class="en">Tamil, English and code-mixed speech → text, entirely on this page. The model (~30 MB) downloads once, then works offline.</span>
+  </p>
+
+  <div class="card">
+    <div class="controls">
+      <button id="load" type="button">மாதிரியை ஏற்று <span class="en">Load model · 29.7 MB, once</span></button>
+      <button id="record" type="button" disabled>🎙 பதிவு செய் <span class="en">Record</span></button>
+      <label class="file">📁 கோப்பிலிருந்து transcription
+        <input id="file" type="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.opus,.webm,.flac" disabled>
+        <span class="en" style="display:block;font-size:12px;color:var(--graphite)">Transcribe an audio file</span></label>
+      <button id="sample" type="button" disabled>🔊 மாதிரி ஒலியை முயற்சிக்க
+        <span class="en">Try a sample clip (no microphone needed)</span></button>
+    </div>
+    <progress id="progress" max="1" value="0" hidden></progress>
+    <p id="status" class="label" role="status">இந்த உலவியைச் சோதிக்கிறோம்… · Checking this browser…</p>
+  </div>
+
+  <div id="output" lang="ta" aria-live="polite" data-placeholder="இங்கே உரை தோன்றும் · your text appears here"></div>
+  <p id="meta" class="meta"></p>
+  <p id="error" class="meta" role="alert"></p>
+
+  <div class="actions" id="actions" hidden>
+    <button id="copy" type="button">நகலெடு · Copy</button>
+    <button id="download" type="button">பதிவிறக்கு · Download .txt</button>
+    <button id="clear" type="button">அழி · Clear</button>
+  </div>
+  <p class="meta"><button id="forget" class="link" type="button" hidden>சேமிக்கப்பட்ட மாதிரியை அகற்று · Remove the saved model from this browser</button></p>
+
+  <p class="privacy" style="margin-top:16px">🔒
+    <span>ஒலி உங்கள் சாதனத்தை விட்டு வெளியே போவதில்லை — எந்த சர்வரும் இல்லை, எந்தக் கணக்குமில்லை.
+    <span style="display:block;opacity:.85">Audio never leaves your device: no server, no account, no analytics. Transcription runs inside this page.</span></span>
+  </p>
+
+  <footer>
+    <a href="https://huggingface.co/udgamlabs/shruti-tamil">Shruti Tamil</a> (55.9M params, Apache-2.0) by
+    <a href="https://udgamlabs.com">Udgam Labs</a>, built on <a href="https://huggingface.co/Cactus-Compute/whistle">Cactus Whistle</a>;
+    engine: <a href="https://github.com/cactus-compute/needle">Cactus needle</a> (WebAssembly, Apache-2.0).
+    Page based on the <a href="https://github.com/udgamlabs/shruti/tree/main/examples/browser">Shruti browser example</a>.
+    Trained on CC-BY-4.0/CC0 speech data (AI4Bharat IndicVoices, Kathbath, SPRING-INX Tamil, ARTPARK-IISc Vaani, LibriSpeech, Common Voice).
+    <br>Source: <a href="https://github.com/rsenthilkumar6/tamil-stt-web">github.com/rsenthilkumar6/tamil-stt-web</a>
+  </footer>
+</main>
+
+<script>
+'use strict'
+// ——— The model: one file, SHA-256 checked. Default source: this site (?src=bundled).
+// ?src=hf fetches the same file from Hugging Face instead — used to compare load times.
+const SHA256 = '8202f454350fb9ca2d2115ef5e81332c99de93b7c2f7c06fc9d2457995a4dec8'
+const BYTES = 29743335
+const SOURCES = {
+  bundled: 'model/shruti-tamil.cact',
+  hf: 'https://huggingface.co/udgamlabs/shruti-tamil/resolve/main/shruti-tamil.cact',
+}
+const SRC = SOURCES[new URLSearchParams(location.search).get('src')] ? new URLSearchParams(location.search).get('src') : 'bundled'
+const MODEL_URL = new URL(SOURCES[SRC], location.href).href
+const CACHE_NAME = 'tamil-stt-model-v1' // the same name as in shruti-worker.js
+const SR = 16000 // the engine takes 16 kHz mono float samples in [-1, 1]
+const LANG_NAMES = { ta: 'தமிழ்', en: 'English', hi: 'हिन्दी' }
+const SAMPLE_CLIP = 'samples/tamil-sample.wav'
+
+const $ = (id) => document.getElementById(id)
+const ui = { load: $('load'), record: $('record'), file: $('file'), sample: $('sample'), progress: $('progress'),
+  status: $('status'), output: $('output'), meta: $('meta'), error: $('error'), forget: $('forget'),
+  actions: $('actions'), copy: $('copy'), download: $('download'), clear: $('clear') }
+
+let worker = null
+let ready = false
+let busy = false
+let mic = null
+let nextId = 1
+let loadStarted = 0
+const waiting = new Map()
+
+function refresh() {
+  ui.record.textContent = ''
+  if (mic) {
+    ui.record.innerHTML = '⏹ நிறுத்து<span class="en">Stop &amp; transcribe</span>'
+    ui.record.classList.add('recording')
+  } else {
+    ui.record.innerHTML = '🎙 பதிவு செய்<span class="en">Record</span>'
+    ui.record.classList.remove('recording')
+  }
+  ui.record.disabled = !ready || (busy && !mic)
+  ui.file.disabled = !ready || busy
+  ui.sample.disabled = !ready || busy
+  ui.actions.hidden = !ui.output.textContent
+}
+const mb = (bytes) => (bytes / 1e6).toFixed(1)
+
+// ——— The engine, in a Web Worker
+function load() {
+  if (worker) worker.terminate()
+  ready = false
+  ui.load.disabled = true
+  ui.error.textContent = ''
+  ui.status.textContent = 'தொடங்கிறது… · Starting…'
+  loadStarted = performance.now()
+  worker = new Worker('shruti-worker.js')
+  worker.onmessage = (e) => onMessage(e.data)
+  worker.onerror = (e) => fail('The speech engine could not start in this browser. ' + (e.message || ''))
+  worker.postMessage({ type: 'init', url: MODEL_URL, sha256: SHA256, bytes: BYTES })
+}
+
+function fail(message) {
+  ui.progress.hidden = true
+  ui.load.hidden = false
+  ui.load.disabled = false
+  ui.status.textContent = 'இயங்கவில்லை · Not running'
+  ui.error.textContent = message
+}
+
+function onMessage(m) {
+  if (m.type === 'progress') {
+    ui.progress.hidden = false
+    ui.progress.value = m.loaded / m.total
+    const secs = (performance.now() - loadStarted) / 1000
+    const speed = secs > 0.2 ? (mb(m.loaded) / secs).toFixed(1) + ' MB/s' : ''
+    ui.status.textContent = `மாதிரி பதிவாகிறது… · Downloading · ${mb(m.loaded)} / ${mb(m.total)} MB ${speed}`
+  } else if (m.type === 'ready') {
+    ready = true
+    ui.progress.hidden = true
+    ui.load.hidden = true
+    ui.forget.hidden = !m.saved
+    const secs = ((performance.now() - loadStarted) / 1000).toFixed(1)
+    if (m.source === 'cache') {
+      ui.status.textContent = 'தயார் · Ready — loaded from this browser, no download'
+    } else if (m.saved) {
+      ui.status.textContent = `தயார் · Ready — downloaded in ${secs}s from ${SRC === 'hf' ? 'Hugging Face' : 'this site'} · saved for next time`
+    } else {
+      ui.status.textContent = `தயார் · Ready — ${secs}s · not saved: this browser blocks storage`
+    }
+    refresh()
+  } else if (m.type === 'result' || m.type === 'error') {
+    const w = waiting.get(m.id)
+    if (w) {
+      waiting.delete(m.id)
+      if (m.type === 'result') w.resolve(m)
+      else w.reject(new Error(m.message))
+    } else if (m.type === 'error') fail('Shruti could not start: ' + m.message)
+  }
+}
+
+function transcribe(pcm) {
+  return new Promise((resolve, reject) => {
+    const id = nextId++
+    waiting.set(id, { resolve, reject })
+    worker.postMessage({ type: 'transcribe', id, pcm, language: null }, [pcm.buffer]) // null: detect ta/en
+  })
+}
+
+async function run(getAudio, kind) {
+  busy = true
+  refresh()
+  ui.output.textContent = ''
+  ui.error.textContent = ''
+  ui.meta.textContent = 'மொழிபெயர்க்கிறோம்… · Transcribing on this device…'
+  try {
+    const pcm = await getAudio()
+    if (pcm.length < 0.3 * SR) throw new Error('அது மிகக் குறுகியது · That is too short to transcribe.')
+    const r = await transcribe(pcm)
+    ui.output.textContent = r.text || '(ஒலி கேட்கவில்லை · no speech heard)'
+    ui.meta.textContent = `${r.seconds.toFixed(1)} s of ${kind} · ${(r.ms / 1000).toFixed(2)} s on this device`
+      + (r.language ? ` · ${LANG_NAMES[r.language] || r.language} detected` : '')
+  } catch (e) {
+    ui.meta.textContent = ''
+    ui.error.textContent = e.message
+  } finally {
+    busy = false
+    refresh()
+  }
+}
+
+// ——— Audio → 16 kHz mono. decodeAudioData in a 16 kHz context decodes any format the browser plays and resamples it.
+async function decodeTo16k(data) {
+  const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext
+  const audio = await new Offline(1, 1, SR).decodeAudioData(data)
+  if (audio.sampleRate !== SR) throw new Error('This browser could not convert the audio to 16 kHz.')
+  const out = new Float32Array(audio.length)
+  for (let c = 0; c < audio.numberOfChannels; c++) {
+    const d = audio.getChannelData(c)
+    for (let i = 0; i < d.length; i++) out[i] += d[i] / audio.numberOfChannels
+  }
+  return out
+}
+
+// A recording as a 16-bit WAV, so that the same decoder converts it to 16 kHz.
+function wav(pcm, rate) {
+  const v = new DataView(new ArrayBuffer(44 + pcm.length * 2))
+  const text = (at, s) => { for (let i = 0; i < s.length; i++) v.setUint8(at + i, s.charCodeAt(i)) }
+  text(0, 'RIFF'); v.setUint32(4, 36 + pcm.length * 2, true); text(8, 'WAVE'); text(12, 'fmt ')
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint16(24, rate, true)
+  v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); text(36, 'data')
+  v.setUint32(40, pcm.length * 2, true)
+  for (let i = 0; i < pcm.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, pcm[i])) * 0x7fff, true)
+  return v.buffer
+}
+
+// ——— Microphone: an AudioWorklet (capture-worklet.js) collects samples at the device's rate until Stop.
+async function openMic() {
+  const ctx = new AudioContext()
+  const resumed = ctx.resume() // inside the click, so Safari lets the context start
+  let media
+  try {
+    media = await navigator.mediaDevices.getUserMedia({
+      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
+  } catch (e) {
+    ctx.close()
+    if (e.name === 'NotAllowedError') throw new Error('மைக்ரோஃபோன் அனுமதி தடுக்கப்பட்டுள்ளது · Microphone access is blocked for this page.')
+    if (e.name === 'NotFoundError') throw new Error('மைக்ரோஃபோன் கிடைக்கவில்லை · No microphone was found.')
+    throw new Error('Could not open the microphone.')
+  }
+  await resumed
+  await ctx.audioWorklet.addModule('capture-worklet.js')
+  const node = new AudioWorkletNode(ctx, 'shruti-capture')
+  const blocks = []
+  node.port.onmessage = (e) => blocks.push(e.data)
+  const source = ctx.createMediaStreamSource(media)
+  const mute = ctx.createGain()
+  mute.gain.value = 0 // keeps the graph running without playing the microphone back
+  source.connect(node)
+  node.connect(mute)
+  mute.connect(ctx.destination)
+  const started = Date.now()
+  const timer = setInterval(() => { ui.meta.textContent = `பதிவு ஆகிறது… · Recording · ${Math.floor((Date.now() - started) / 1000)} s` }, 250)
+  return {
+    async stop() {
+      clearInterval(timer)
+      node.port.postMessage('stop')
+      await new Promise((r) => setTimeout(r, 60)) // let the last block arrive
+      source.disconnect()
+      node.disconnect()
+      media.getTracks().forEach((t) => t.stop())
+      await ctx.close()
+      const pcm = new Float32Array(blocks.reduce((n, b) => n + b.length, 0))
+      let at = 0
+      for (const b of blocks) { pcm.set(b, at); at += b.length }
+      return { pcm, rate: ctx.sampleRate }
+    },
+  }
+}
+
+// ——— Controls
+ui.load.onclick = load
+
+ui.record.onclick = async () => {
+  if (mic) {
+    const m = mic
+    mic = null
+    await run(async () => { const { pcm, rate } = await m.stop(); return decodeTo16k(wav(pcm, rate)) }, 'speech')
+    return
+  }
+  ui.error.textContent = ''
+  if (!window.isSecureContext || !navigator.mediaDevices) {
+    ui.error.textContent = 'The microphone needs a secure page: open this page on http://localhost or over https.'
+    return
+  }
+  try {
+    busy = true
+    mic = await openMic()
+    ui.output.textContent = ''
+  } catch (e) {
+    busy = false
+    ui.error.textContent = e.message
+  }
+  refresh()
+}
+
+ui.file.onchange = () => {
+  const f = ui.file.files[0]
+  ui.file.value = ''
+  if (!f) return
+  run(async () => {
+    try {
+      return await decodeTo16k(await f.arrayBuffer())
+    } catch (e) {
+      throw new Error('Could not read this file. Try a WAV, MP3, M4A or OGG recording.')
+    }
+  }, 'audio')
+}
+
+ui.sample.onclick = () => run(async () => {
+  const res = await fetch(SAMPLE_CLIP)
+  if (!res.ok) throw new Error('Sample clip not found (' + SAMPLE_CLIP + ').')
+  return decodeTo16k(await res.arrayBuffer())
+}, 'sample clip')
+
+ui.copy.onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(ui.output.textContent)
+    ui.meta.textContent = 'நகலெடுக்கப்பட்டது · Copied'
+  } catch (e) {
+    ui.error.textContent = 'Could not copy — select the text manually.'
+  }
+}
+
+ui.download.onclick = () => {
+  const blob = new Blob([ui.output.textContent], { type: 'text/plain;charset=utf-8' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = 'tamil-transcript.txt'
+  a.click()
+  URL.revokeObjectURL(a.href)
+}
+
+ui.clear.onclick = () => { ui.output.textContent = ''; ui.meta.textContent = ''; refresh() }
+
+ui.forget.onclick = async () => {
+  if (worker) worker.terminate()
+  worker = null
+  ready = false
+  try { await caches.delete(CACHE_NAME) } catch (e) { /* nothing stored */ }
+  ui.forget.hidden = true
+  ui.load.hidden = false
+  ui.load.disabled = false
+  ui.status.textContent = 'அகற்றப்பட்டது · Removed — the model downloads again when you load it'
+  refresh()
+}
+
+// ——— Service worker: the page itself works offline after the first visit.
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => { /* offline caching unavailable */ })
+}
+
+// A returning visitor has the model in this browser already: start straight away, with no download.
+;(async () => {
+  if (typeof WebAssembly !== 'object' || typeof Worker === 'undefined') {
+    ui.load.disabled = true
+    ui.status.textContent = 'This browser cannot run it: it needs WebAssembly and Web Workers (Chrome, Edge, Firefox, Safari 16.4+)'
+    return
+  }
+  try {
+    if (window.caches && await caches.match(MODEL_URL, { cacheName: CACHE_NAME })) return load()
+  } catch (e) { /* storage blocked: load on request */ }
+  ui.status.textContent = SRC === 'bundled'
+    ? 'தயாரில்லை · Not loaded — the model downloads once from this site, then runs offline'
+    : 'தயாரில்லை · Not loaded — the model downloads once from Hugging Face, then runs offline'
+})()
+</script>
+</body>
+</html>
