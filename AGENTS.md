@@ -39,6 +39,19 @@ Bundled is faster and steadier (HF cold edges 2.5–3× slower), single-origin (
 third-party uptime dependency), and the served file's SHA-256 matches. Keep `bundled`
 as default; keep `?src=hf` only for future comparisons.
 
+## UI (2026-12-10 redesign, branch `ui-redesign-tanglish`)
+
+- Tanglish copy throughout (not formal Tamil), Space Grotesk + Noto Sans Tamil +
+  Material Symbols Rounded from Google Fonts CDN. **Only external dependency** —
+  SW does not cache cross-origin assets (opaque-response/CORS pitfall); offline the
+  page falls back to system fonts and hides icon ligatures (`body.no-icons` via
+  `document.fonts.check`).
+- Dark default + light toggle (localStorage `tamil-stt-theme`), gradient accents,
+  glass cards, animated mic ring, canvas waveform visualizer fed by mic-block RMS
+  (no worklet changes), reduced-motion support.
+- `sw.js` SHELL_CACHE bumped to v2; **activate keeps `tamil-stt-model-v1`** so the
+  model cache survives shell updates (v1 of this code would have deleted it).
+
 ## Upstream provenance
 
 - `shruti-worker.js`, `capture-worklet.js`, `needle/` come from

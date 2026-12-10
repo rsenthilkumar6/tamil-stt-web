@@ -6,10 +6,11 @@
  *   - model files (model/*): skipped here — shruti-worker.js keeps the 29.7 MB model in its own
  *     Cache Storage ('tamil-stt-model-v1') with a SHA-256 check, so it is not stored twice.
  *
- * Bump APP_SHELL's version suffix when the page changes.
+ * Bump the version suffix in SHELL_CACHE when the page changes.
  */
 'use strict'
-var SHELL_CACHE = 'tamil-stt-shell-v1'
+var SHELL_CACHE = 'tamil-stt-shell-v2'
+var MODEL_CACHE = 'tamil-stt-model-v1' // kept by shruti-worker.js — never delete it here
 var SHELL = [
   './',
   './index.html',
@@ -30,7 +31,9 @@ self.addEventListener('install', function (e) {
 self.addEventListener('activate', function (e) {
   e.waitUntil(
     caches.keys().then(function (keys) {
-      return Promise.all(keys.filter(function (k) { return k !== SHELL_CACHE }).map(function (k) { return caches.delete(k) }))
+      return Promise.all(keys
+        .filter(function (k) { return k !== SHELL_CACHE && k !== MODEL_CACHE })
+        .map(function (k) { return caches.delete(k) }))
     }).then(function () { return self.clients.claim() })
   )
 })

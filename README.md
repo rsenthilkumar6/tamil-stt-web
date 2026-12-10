@@ -6,6 +6,10 @@ the transcript appears on their own device. Works offline after the first load.
 
 **Live:** https://rsenthilkumar6.github.io/tamil-stt-web/
 
+Dark/light theme, Tanglish UI, waveform visualizer. Type: Space Grotesk + Noto Sans
+Tamil; icons: Material Symbols Rounded (Google Fonts CDN — the only external requests;
+offline falls back to system fonts).
+
 ## What it is
 
 A static GitHub Pages site wrapping [Shruti Tamil](https://huggingface.co/udgamlabs/shruti-tamil)
