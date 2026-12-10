@@ -4,11 +4,40 @@ Repo-local contract (extends `~/Workspace/GitHub/AGENTS.md`).
 
 ## State
 
-- **Branch:** `add-tamil-stt-page` — all work happens here; merge to `main` only when the
-  live GitHub Pages URL verifies. Pages is served from `main`.
-- **Remote:** git@github.com:rsenthilkumar6/tamil-stt-web.git (public).
+- **Branch:** `add-tamil-stt-page` — all work happens here; merged to `main` 2026-12-10
+  (e6f7f09) after live verification. GitHub Pages serves `main` at
+  https://rsenthilkumar6.github.io/tamil-stt-web/ (source switched from the feature
+  branch after the merge; the remote feature branch still exists).
+- **Git identity for this repo:** `Senthil <742789+rsenthilkumar6@users.noreply.github.com>`
+  — the account blocks pushes with non-noreply emails ("email privacy restrictions").
 - **No build step.** Static site; test with `python3 -m http.server 8000` from this dir.
 - Test clips go in `test-clips/` (gitignored) or `/tmp`; never commit scratch.
+
+## Verified 2026-12-10
+
+- Local (Chrome, localhost): model load + SHA-256 OK, sample clip transcribed (15 s audio,
+  ~5 s on device, Tamil detected).
+- Live (Chrome, github.io): model downloaded from Pages in 12.8 s, transcribed, service
+  worker active.
+- **Offline:** network emulated off → page reloads from SW cache, model loads from Cache
+  Storage ("no download"), transcription works.
+- Mic path (`getUserMedia` → AudioWorklet) not testable headless; it is the upstream
+  example's code path. Test on a real device.
+
+## Hosting experiment (model source) — DECIDED: bundled wins
+
+`index.html` supports `?src=bundled` (default, `model/shruti-tamil.cact` same-origin)
+and `?src=hf` (Hugging Face resolve URL). Measured 2026-12-10 from skynet, 29.7 MB file,
+3 runs each:
+
+| Source | Times (s) | Median |
+|---|---|---|
+| GitHub Pages (bundled) | 6.5 / 6.6 / 3.6 | **6.5 s** |
+| Hugging Face | 15.6 / 17.9 / 5.8 | 15.6 s |
+
+Bundled is faster and steadier (HF cold edges 2.5–3× slower), single-origin (no CORS /
+third-party uptime dependency), and the served file's SHA-256 matches. Keep `bundled`
+as default; keep `?src=hf` only for future comparisons.
 
 ## Upstream provenance
 
@@ -23,12 +52,6 @@ Repo-local contract (extends `~/Workspace/GitHub/AGENTS.md`).
   SHA-256 `8202f454350fb9ca2d2115ef5e81332c99de93b7c2f7c06fc9d2457995a4dec8`,
   29,743,335 bytes. The page re-checks this hash at runtime; if the model is ever
   re-downloaded, update the hash + byte count in `index.html` (`SHA256`, `BYTES`).
-
-## Hosting experiment (model source)
-
-`index.html` supports `?src=bundled` (default, `model/shruti-tamil.cact` same-origin)
-and `?src=hf` (Hugging Face resolve URL). Decision pending load-time measurement
-(see task log); the loser's default flips in `SOURCES`/`SRC` if HF wins.
 
 ## Licensing invariants
 
