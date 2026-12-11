@@ -4,10 +4,11 @@ Repo-local contract (extends `~/Workspace/GitHub/AGENTS.md`).
 
 ## State
 
-- **Branch:** `add-tamil-stt-page` — all work happens here; merged to `main` 2026-12-10
-  (e6f7f09) after live verification. GitHub Pages serves `main` at
-  https://rsenthilkumar6.github.io/tamil-stt-web/ (source switched from the feature
-  branch after the merge; the remote feature branch still exists).
+- **Branch:** one task, one branch. Current: `ui-redesign-v4`, merged to `main`
+  2026-12-12 (04b3d31). GitHub Pages serves `main` at
+  https://rsenthilkumar6.github.io/tamil-stt-web/. Earlier merges:
+  `add-tamil-stt-page` → main 2026-12-10 (e6f7f09); `ui-redesign-v2` (v3 UI)
+  reached main together with v4. Remote feature branches are kept.
 - **Git identity for this repo:** `Senthil <742789+rsenthilkumar6@users.noreply.github.com>`
   — the account blocks pushes with non-noreply emails ("email privacy restrictions").
 - **No build step.** Static site; test with `python3 -m http.server 8000` from this dir.
