@@ -6,9 +6,10 @@ the transcript appears on their own device. Works offline after the first load.
 
 **Live:** https://rsenthilkumar6.github.io/tamil-stt-web/
 
-Dark/light theme, Tanglish UI, waveform visualizer. Type: Space Grotesk + Noto Sans
-Tamil; icons: Material Symbols Rounded (Google Fonts CDN — the only external requests;
-offline falls back to system fonts).
+Light/dark theme, Tanglish UI, waveform visualizer, visible state strip
+(load → ready → listen → transcribe → done). Type: Space Grotesk + Noto Sans
+Tamil (Google Fonts CDN — the only external requests; offline falls back to
+system fonts). No icon fonts — every control is a text label.
 
 ## What it is
 

@@ -39,18 +39,23 @@ Bundled is faster and steadier (HF cold edges 2.5–3× slower), single-origin (
 third-party uptime dependency), and the served file's SHA-256 matches. Keep `bundled`
 as default; keep `?src=hf` only for future comparisons.
 
-## UI (2026-12-10 redesign, branch `ui-redesign-tanglish`)
+## UI (2026-12-12 redesign v2, branch `ui-redesign-v2`)
 
-- Tanglish copy throughout (not formal Tamil), Space Grotesk + Noto Sans Tamil +
-  Material Symbols Rounded from Google Fonts CDN. **Only external dependency** —
-  SW does not cache cross-origin assets (opaque-response/CORS pitfall); offline the
-  page falls back to system fonts and hides icon ligatures (`body.no-icons` via
-  `document.fonts.check`).
-- Dark default + light toggle (localStorage `tamil-stt-theme`), gradient accents,
-  glass cards, animated mic ring, canvas waveform visualizer fed by mic-block RMS
-  (no worklet changes), reduced-motion support.
-- `sw.js` SHELL_CACHE bumped to v2; **activate keeps `tamil-stt-model-v1`** so the
-  model cache survives shell updates (v1 of this code would have deleted it).
+- Editorial "field-notes" packaging: warm paper light/dark palettes, one vermilion
+  accent, hairline borders, flat surfaces. Replaces the v1 glassmorphism/gradient
+  look (rejected as AI-demo packaging per the owner's taste rules in
+  `~/Workspace/taste-os/`).
+- Tanglish copy throughout (not formal Tamil). Space Grotesk + Noto Sans Tamil
+  from Google Fonts CDN are **now the only external dependency** — Material Symbols
+  removed; every control is a text label, mic glyph is ●/■, theme toggle is a
+  text button. Offline the page falls back to system fonts.
+- Tamil typography: `line-height: 1.75` on `[lang="ta"]` (maathiraai headroom).
+- Visible state strip (`#steps`: load → ready → listen → transcribe → done) wired
+  to worker/mic states; "copy → use anywhere" line under the transcript.
+- Canvas waveform visualizer kept (fed by mic-block RMS, no worklet changes);
+  theme toggle + localStorage `tamil-stt-theme` kept; reduced-motion + safe-area kept.
+- `sw.js` SHELL_CACHE bumped to v3; **activate keeps `tamil-stt-model-v1`** so the
+  model cache survives shell updates.
 
 ## Upstream provenance
 
