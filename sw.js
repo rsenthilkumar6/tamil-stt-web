@@ -9,7 +9,7 @@
  * Bump the version suffix in SHELL_CACHE when the page changes.
  */
 'use strict'
-var SHELL_CACHE = 'tamil-stt-shell-v3'
+var SHELL_CACHE = 'tamil-stt-shell-v4'
 var MODEL_CACHE = 'tamil-stt-model-v1' // kept by shruti-worker.js — never delete it here
 var SHELL = [
   './',

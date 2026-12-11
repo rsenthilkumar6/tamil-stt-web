@@ -1,14 +1,15 @@
 <!doctype html>
 <!--
-  TamilSTT — Tamil speech to text, entirely inside this page.
+  Pesu — Tamil speech to text, entirely inside this page.
 
   Based on the Shruti browser example by Udgam Labs (Apache-2.0):
   https://github.com/udgamlabs/shruti — the worker, the AudioWorklet capture and the
   Cactus needle WebAssembly engine are from that repo, with its notices kept.
 
-  UI v2 (2026-12-12): editorial "field-notes" packaging — warm paper surfaces, one
-  vermilion accent, hairline borders, visible state strip, Tamil display type.
-  No icon fonts: every control is a text label. Design rules: ~/Workspace/taste-os/.
+  UI v3 (2026-12-12): pocket-app packaging for non-technical mobile users — soft
+  cards, big thumb-sized targets, inline SVG icons (no icon font), plain 3-step
+  chips (load / pesunga / copy), light by default. Footer unchanged from v2.
+  Design rules: ~/Workspace/taste-os/.
 
   Serve this folder over http and open it (the microphone needs http://localhost or https):
       python3 -m http.server 8000      then open http://localhost:8000
@@ -20,184 +21,184 @@
   the device. No build step; the only external requests are Google Fonts for the two
   type faces (system fallbacks offline).
 -->
-<html lang="ta" data-theme="dark">
+<html lang="ta" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#16130f">
-<meta name="description" content="Tamil-la pesunga, text-ah maathom — Tamil speech to text that runs 100% in your browser. Offline, private, free. Tamil + English + Tanglish.">
-<title>TamilSTT · Tamil-la pesunga, text-ah maathom</title>
+<meta name="theme-color" content="#faf7f2">
+<meta name="description" content="Pesu — Tamil speech to text that runs 100% in your browser. Offline, private, free. Tamil + English + Tanglish. Speak, copy, use anywhere.">
+<title>Pesu · Tamil-la pesunga, text-ah maathom</title>
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   /* ——— theme ——— */
-  :root, [data-theme="dark"] {
+  :root, [data-theme="light"] {
+    color-scheme: light;
+    --bg: #faf7f2; --bg-soft: #f1ece3;
+    --card: #ffffff; --card-border: #e8e1d6;
+    --ink: #211d18; --muted: #7a7264;
+    --accent-1: #d8481f; --accent-2: #b23a17;
+    --rec-1: #d8481f; --rec-2: #b23a17;
+    --accent-soft: rgba(216, 72, 31, .09);
+    --on-accent: #fff8f2;
+    --ok: #2f7d4f; --warn: #8a6100; --err: #b3261e;
+    --chip: #f3ede3;
+    --shadow: 0 10px 30px -12px rgba(60, 42, 20, .18);
+  }
+  [data-theme="dark"] {
     color-scheme: dark;
-    --bg: #16130f; --bg-soft: #1d1915;
-    --card: #201b16; --card-border: #3a332a;
-    --ink: #ede7db; --muted: #a39a8b;
+    --bg: #171411; --bg-soft: #1e1a16;
+    --card: #241f19; --card-border: #3b332a;
+    --ink: #f0e9dd; --muted: #a89e8f;
     --accent-1: #e56a43; --accent-2: #c2491f;
     --rec-1: #e56a43; --rec-2: #c2491f;
-    --accent-soft: rgba(229, 106, 67, .12);
+    --accent-soft: rgba(229, 106, 67, .14);
+    --on-accent: #201409;
     --ok: #7cc79a; --warn: #d9a441; --err: #e57368;
-    --chip: #29221b;
-  }
-  [data-theme="light"] {
-    color-scheme: light;
-    --bg: #f6f2ea; --bg-soft: #efe9dd;
-    --card: #fbf9f4; --card-border: #d8d0c2;
-    --ink: #211d18; --muted: #6e675c;
-    --accent-1: #c2401c; --accent-2: #9a3213;
-    --rec-1: #c2401c; --rec-2: #9a3213;
-    --accent-soft: rgba(194, 64, 28, .08);
-    --ok: #2f7d4f; --warn: #8a6100; --err: #b3261e;
-    --chip: #ece5d8;
+    --chip: #2e2820;
+    --shadow: 0 10px 30px -12px rgba(0, 0, 0, .5);
   }
 
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
   body {
     background: var(--bg); color: var(--ink);
-    font: 16px/1.55 "Space Grotesk", "Noto Sans Tamil", system-ui, -apple-system, "Segoe UI", sans-serif;
+    font: 17px/1.55 "Space Grotesk", "Noto Sans Tamil", system-ui, -apple-system, "Segoe UI", sans-serif;
     -webkit-text-size-adjust: 100%;
     min-height: 100dvh;
   }
-  /* Tamil maathiraai (vowel signs) sit above/below the baseline — extra leading,
-     and Tamil reads lighter than Latin at the same size, so bump it optically. */
+  /* Tamil maathiraai (vowel signs) sit above/below the baseline — extra leading. */
   [lang="ta"] { line-height: 1.75; }
 
-  main { max-width: 680px; margin: 0 auto; padding: 0 20px calc(44px + env(safe-area-inset-bottom)); }
+  main { max-width: 460px; margin: 0 auto; padding: 0 18px calc(48px + env(safe-area-inset-bottom)); }
 
-  .tag {
-    font: 600 10.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
-    letter-spacing: .12em; text-transform: uppercase; color: var(--muted);
-  }
+  .ico { width: 22px; height: 22px; flex: none; }
 
-  /* ——— masthead ——— */
+  /* ——— top bar ——— */
   header {
     display: flex; align-items: center; justify-content: space-between;
-    padding: 20px 0 14px; border-bottom: 1px solid var(--card-border);
+    padding: 16px 0 10px;
   }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 16px; letter-spacing: -.01em; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; letter-spacing: -.01em; }
   .brand .mark {
-    width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center;
-    background: var(--accent-1); color: var(--bg);
-    font-family: "Noto Sans Tamil", sans-serif; font-size: 19px; font-weight: 700; line-height: 1;
+    width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+    background: var(--accent-1); color: var(--on-accent);
+    font-family: "Noto Sans Tamil", sans-serif; font-size: 20px; font-weight: 700; line-height: 1;
   }
-  .tagbtn {
-    font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
-    letter-spacing: .1em; text-transform: uppercase;
-    border: 1px solid var(--card-border); border-radius: 8px;
-    background: transparent; color: var(--ink);
-    padding: 10px 14px; cursor: pointer; touch-action: manipulation;
-    transition: background .15s ease;
+  .iconbtn {
+    width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
+    border: 1px solid var(--card-border); background: var(--card); color: var(--ink);
+    cursor: pointer; touch-action: manipulation; transition: background .15s ease;
   }
-  .tagbtn:hover { background: var(--chip); }
-  .tagbtn:focus-visible { outline: 2px solid var(--accent-1); outline-offset: 2px; }
+  .iconbtn:hover { background: var(--chip); }
+  .iconbtn:focus-visible { outline: 2px solid var(--accent-1); outline-offset: 2px; }
 
   /* ——— hero ——— */
-  .claim { margin: 26px 0 0; }
   h1 {
-    margin: 10px 0 12px; font-size: clamp(32px, 8.5vw, 50px); font-weight: 700;
-    letter-spacing: -.02em; line-height: 1.12;
+    margin: 18px 0 10px; font-size: clamp(30px, 9vw, 40px); font-weight: 700;
+    letter-spacing: -.02em; line-height: 1.18;
   }
-  h1 [lang="ta"] { line-height: 1.3; }
-  .sub { margin: 0 0 4px; font-size: 16.5px; font-weight: 500; max-width: 46ch; }
-  .sub-en { margin: 0 0 20px; color: var(--muted); font-size: 13px; max-width: 56ch; }
+  h1 .accent { color: var(--accent-1); }
+  .sub { margin: 0 0 4px; font-size: 17px; font-weight: 500; }
+  .sub-en { margin: 0 0 20px; color: var(--muted); font-size: 13.5px; }
 
-  /* ——— state strip ——— */
+  /* ——— 3-step chips (live) ——— */
   .steps {
-    display: flex; list-style: none; margin: 0 0 18px; padding: 0;
-    border: 1px solid var(--card-border); border-radius: 10px;
-    background: var(--card); overflow: hidden;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    list-style: none; margin: 0 0 16px; padding: 0;
   }
   .steps li {
-    flex: 1; text-align: center; padding: 9px 2px;
-    font: 600 9.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
-    letter-spacing: .09em; text-transform: uppercase; color: var(--muted);
-    border-left: 1px solid var(--card-border);
-    transition: background .2s ease, color .2s ease;
-  }
-  .steps li:first-child { border-left: 0; }
-  .steps li.on { color: var(--accent-1); background: var(--accent-soft); }
-  .steps li.done { color: var(--ink); }
-
-  /* ——— stage ——— */
-  .stage {
     background: var(--card); border: 1px solid var(--card-border); border-radius: 14px;
-    padding: 26px 22px 22px; text-align: center;
+    padding: 10px 6px; text-align: center;
+    font: 600 12px/1.3 "Space Grotesk", "Noto Sans Tamil", sans-serif;
+    color: var(--muted); transition: background .2s ease, color .2s ease, border-color .2s ease;
+  }
+  .steps .n { display: block; font-size: 15px; font-weight: 700; margin-bottom: 2px; color: var(--ink); opacity: .45; }
+  .steps li.on { background: var(--accent-soft); border-color: var(--accent-1); color: var(--accent-1); }
+  .steps li.on .n { opacity: 1; color: var(--accent-1); }
+  .steps li.done { color: var(--ink); }
+  .steps li.done .n { opacity: .8; }
+
+  /* ——— main card ——— */
+  .stage {
+    background: var(--card); border: 1px solid var(--card-border); border-radius: 22px;
+    box-shadow: var(--shadow);
+    padding: 26px 20px 22px; text-align: center;
   }
 
-  #loadwrap { margin-bottom: 6px; }
+  #loadwrap { margin-bottom: 4px; }
   #load {
-    font: inherit; font-weight: 600; font-size: 15px;
-    border: 0; border-radius: 10px; padding: 13px 26px; min-height: 50px;
-    background: var(--accent-1); color: var(--bg);
-    cursor: pointer; display: inline-flex; align-items: center; gap: 10px; text-align: left;
+    font: 600 16.5px/1.3 "Space Grotesk", "Noto Sans Tamil", sans-serif;
+    border: 0; border-radius: 14px; padding: 14px 22px; min-height: 54px; width: 100%;
+    background: var(--accent-1); color: var(--on-accent);
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 10px;
     transition: filter .15s ease; touch-action: manipulation;
   }
-  #load:hover { filter: brightness(1.1); }
+  #load:hover { filter: brightness(1.07); }
   #load:disabled { opacity: .5; cursor: wait; }
-  #load:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-  #load small { display: block; font-weight: 400; font-size: 11.5px; opacity: .8; }
-  .bar { width: min(340px, 86%); height: 4px; margin: 14px auto 4px; border-radius: 99px; background: var(--chip); overflow: hidden; }
+  #load:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  #load small { display: block; font-weight: 400; font-size: 12.5px; opacity: .85; }
+  .bar { width: 100%; height: 6px; margin: 14px 0 4px; border-radius: 99px; background: var(--chip); overflow: hidden; }
   .bar > div { height: 100%; width: 0%; border-radius: 99px; background: var(--accent-1); transition: width .2s ease; }
 
-  .mic-wrap { position: relative; width: 122px; height: 122px; margin: 20px auto 6px; }
+  .mic-wrap { position: relative; width: 148px; height: 148px; margin: 22px auto 8px; }
   #record {
     position: relative; z-index: 1;
-    width: 122px; height: 122px; border-radius: 50%; cursor: pointer;
-    border: 2px solid var(--ink); background: transparent; color: var(--ink);
-    font-size: 40px; line-height: 1; display: grid; place-items: center;
-    transition: transform .18s ease, background .2s ease, color .2s ease;
+    width: 148px; height: 148px; border-radius: 50%; cursor: pointer; border: 0;
+    background: var(--accent-1); color: var(--on-accent);
+    display: grid; place-items: center;
+    box-shadow: var(--shadow);
+    transition: transform .18s ease, background .2s ease, filter .18s ease;
     touch-action: manipulation;
   }
-  #record:hover:not(:disabled) { transform: scale(1.03); }
+  #record .ico { width: 54px; height: 54px; }
+  #record:hover:not(:disabled) { transform: scale(1.03); filter: brightness(1.05); }
   #record:active:not(:disabled) { transform: scale(.97); }
-  #record:disabled { opacity: .3; cursor: not-allowed; }
-  #record:focus-visible { outline: 3px solid var(--accent-1); outline-offset: 4px; }
-  #record.recording { background: var(--accent-1); border-color: var(--accent-1); color: var(--bg); }
+  #record:disabled { opacity: .35; cursor: not-allowed; box-shadow: none; }
+  #record:focus-visible { outline: 3px solid var(--ink); outline-offset: 5px; }
+  #record.recording { background: var(--ink); color: var(--bg); }
   .mic-wrap::before {
     content: ""; position: absolute; inset: 0; border-radius: 50%;
-    border: 2px solid var(--accent-1); opacity: 0; pointer-events: none;
+    border: 3px solid var(--accent-1); opacity: 0; pointer-events: none;
   }
   .mic-wrap.recording::before { animation: ring 1.5s ease-out infinite; }
   @keyframes ring {
-    0% { transform: scale(1); opacity: .6; }
-    100% { transform: scale(1.45); opacity: 0; }
+    0% { transform: scale(1); opacity: .55; }
+    100% { transform: scale(1.4); opacity: 0; }
   }
 
-  #hint { margin: 10px 0 0; color: var(--muted); font-size: 14px; min-height: 1.5em; }
+  #hint { margin: 12px 0 0; color: var(--muted); font-size: 15px; min-height: 1.5em; }
   #hint .timer { font-variant-numeric: tabular-nums; color: var(--accent-1); font-weight: 600; }
   #hint .live { color: var(--accent-1); }
 
-  #viz { display: block; width: 100%; height: 34px; margin: 8px auto 0; }
+  #viz { display: block; width: 100%; height: 32px; margin: 8px auto 0; }
 
   #status {
-    display: inline-block; margin: 12px auto 0; padding: 6px 14px;
+    display: inline-block; margin: 12px auto 0; padding: 8px 16px;
     border: 1px solid var(--card-border); border-radius: 999px; background: var(--chip);
-    min-height: 0; color: var(--muted); font-size: 12.5px;
+    min-height: 0; color: var(--muted); font-size: 13.5px;
   }
   #status.busy::after { content: "…"; animation: dots 1.2s steps(4, end) infinite; }
   @keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
-  #error { margin: 8px 0 0; color: var(--err); font-size: 13.5px; }
+  #error { margin: 10px 0 0; color: var(--err); font-size: 14px; }
 
-  .secondary { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 18px; }
-  .pill {
-    font: inherit; font-size: 13.5px; font-weight: 500;
-    display: inline-flex; align-items: center; gap: 8px;
-    border: 1px solid var(--card-border); border-radius: 10px;
-    background: transparent; color: var(--ink);
-    padding: 11px 18px; min-height: 46px; cursor: pointer;
-    transition: background .15s ease, border-color .15s ease;
-    touch-action: manipulation; position: relative;
+  .secondary { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+  .soft {
+    font: 600 14.5px/1.3 "Space Grotesk", "Noto Sans Tamil", sans-serif;
+    display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+    border: 1px solid var(--card-border); border-radius: 14px;
+    background: var(--bg-soft); color: var(--ink);
+    min-height: 52px; padding: 10px 12px; cursor: pointer;
+    transition: background .15s ease; touch-action: manipulation; position: relative;
   }
-  .pill:hover:not(:disabled) { background: var(--chip); border-color: var(--muted); }
-  .pill:disabled { opacity: .4; cursor: not-allowed; }
-  .pill:focus-visible { outline: 2px solid var(--accent-1); outline-offset: 2px; }
-  .pill small { color: var(--muted); font-weight: 400; }
+  .soft:hover:not(:disabled) { background: var(--chip); }
+  .soft:disabled { opacity: .4; cursor: not-allowed; }
+  .soft:focus-visible { outline: 2px solid var(--accent-1); outline-offset: 2px; }
+  .soft .ico { color: var(--accent-1); }
+  .soft small { display: block; font-weight: 400; font-size: 11.5px; color: var(--muted); }
+  .soft .col { text-align: left; }
   .file input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
   .file:has(input:disabled) { opacity: .4; cursor: not-allowed; }
   .file:has(input:disabled) input { cursor: not-allowed; }
@@ -205,51 +206,50 @@
   /* ——— transcript ——— */
   .out-card {
     margin-top: 16px; background: var(--card); border: 1px solid var(--card-border);
-    border-radius: 14px; padding: 18px 20px 20px;
+    border-radius: 22px; box-shadow: var(--shadow);
+    padding: 18px 18px 20px;
   }
-  .out-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+  .out-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; color: var(--muted); }
+  .out-head .tag { font: 600 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .1em; text-transform: uppercase; }
   #output {
-    margin: 0; min-height: 110px; font-size: 24px; line-height: 1.75;
+    margin: 0; min-height: 96px; font-size: 22px; line-height: 1.75;
     overflow-wrap: anywhere; font-weight: 450;
   }
-  #output:empty::before { content: attr(data-placeholder); color: var(--muted); opacity: .55; font-size: 16px; }
-  #meta { margin: 10px 0 0; min-height: 1.4em; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
-  .actions .pill { min-height: 40px; padding: 9px 8px; font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; justify-content: center; }
-  .anywhere { margin: 12px 0 0; color: var(--muted); font-size: 12.5px; }
+  #output:empty::before { content: attr(data-placeholder); color: var(--muted); opacity: .6; font-size: 16px; }
+  #meta { margin: 10px 0 0; min-height: 1.4em; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .actions { display: grid; gap: 10px; margin-top: 14px; }
+  #copy {
+    font: 600 16.5px/1.3 "Space Grotesk", "Noto Sans Tamil", sans-serif;
+    border: 0; border-radius: 14px; min-height: 54px; width: 100%;
+    background: var(--accent-1); color: var(--on-accent); cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    transition: filter .15s ease; touch-action: manipulation;
+  }
+  #copy:hover { filter: brightness(1.07); }
+  #copy:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .actions .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .anywhere { margin: 12px 0 0; color: var(--muted); font-size: 13.5px; text-align: center; }
   .anywhere b { color: var(--ink); font-weight: 600; }
 
   #forgetwrap { text-align: center; margin-top: 14px; }
   .link {
-    border: 0; background: none; padding: 4px 6px; cursor: pointer;
-    color: var(--muted); font-size: 12.5px; text-decoration: underline;
+    border: 0; background: none; padding: 6px; cursor: pointer;
+    color: var(--muted); font-size: 13px; text-decoration: underline;
     text-underline-offset: 3px; font-family: inherit;
   }
   .link:hover { color: var(--ink); }
 
-  /* ——— how it works + footer ——— */
-  .how {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
-    list-style: none; margin: 26px 0 0; padding: 18px 0 0;
-    border-top: 1px solid var(--card-border);
-  }
-  .how li { font-size: 13px; color: var(--muted); }
-  .how .n { display: block; margin-bottom: 6px; color: var(--accent-1); }
-  .how b { display: block; color: var(--ink); font-weight: 600; font-size: 13.5px; margin-bottom: 2px; }
-
-  footer { margin: 26px 0 0; padding-top: 16px; border-top: 1px solid var(--card-border); font-size: 12.5px; color: var(--muted); line-height: 1.7; }
+  /* ——— footer (unchanged from v2) ——— */
+  footer { margin: 30px 0 0; padding-top: 16px; border-top: 1px solid var(--card-border); font-size: 12.5px; color: var(--muted); line-height: 1.7; }
   a { color: var(--accent-1); text-decoration: none; }
   a:hover { text-decoration: underline; }
 
   [hidden] { display: none !important; }
 
-  @media (max-width: 420px) {
-    .stage { padding: 20px 14px 18px; }
-    .mic-wrap, #record { width: 104px; height: 104px; }
-    #record { font-size: 34px; }
-    #output { font-size: 21px; }
-    .steps li { letter-spacing: .04em; }
-    .how { grid-template-columns: 1fr; gap: 10px; }
+  @media (max-width: 380px) {
+    .mic-wrap, #record { width: 128px; height: 128px; }
+    #record .ico { width: 46px; height: 46px; }
+    #output { font-size: 20px; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -259,17 +259,18 @@
 <body>
 <main>
   <header>
-    <div class="brand"><span class="mark" aria-hidden="true">த</span> TamilSTT</div>
-    <button id="theme" class="tagbtn" type="button" aria-label="Switch theme">light</button>
+    <div class="brand"><span class="mark" aria-hidden="true">த</span> Pesu</div>
+    <button id="theme" class="iconbtn" type="button" aria-label="Switch to dark theme"></button>
   </header>
 
-  <p class="claim tag">100% on-device · free · open source</p>
-  <h1>Tamil-la pesunga,<br>text-ah maathom.</h1>
-  <p class="sub" lang="ta">Ungal voice eppodum ungal device-la dhaan — no server, no login.</p>
-  <p class="sub-en">Tamil · English · code-mixed speech → text, right in your browser. Copy it, use it anywhere.</p>
+  <h1>Pesunga.<br><span class="accent">Copy pannunga.</span><br>Use pannunga.</h1>
+  <p class="sub" lang="ta">Ungal voice, ungal device-la dhaan.</p>
+  <p class="sub-en">Tamil · English · code-mixed speech → text. No server, no login — free, and works offline.</p>
 
   <ol class="steps" id="steps" aria-label="Progress">
-    <li>load</li><li>ready</li><li>listen</li><li>transcribe</li><li>done</li>
+    <li><span class="n">1</span>load pannunga</li>
+    <li><span class="n">2</span>pesunga</li>
+    <li><span class="n">3</span>copy pannunga</li>
   </ol>
 
   <section class="stage" aria-label="Speech input">
@@ -281,7 +282,7 @@
     </div>
 
     <div class="mic-wrap" id="micwrap">
-      <button id="record" type="button" disabled aria-label="Record"><span id="record-icon" aria-hidden="true">●</span></button>
+      <button id="record" type="button" disabled aria-label="Record"><span id="record-icon" aria-hidden="true"></span></button>
     </div>
     <p id="hint">Munnadi model load pannunga — 29.7 MB, oru thadava</p>
 
@@ -290,37 +291,45 @@
     <p id="error" role="alert"></p>
 
     <div class="secondary">
-      <label class="pill file" id="filebtn">
-        <span>Audio file <small>upload pannunga</small></span>
+      <label class="soft file" id="filebtn">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <span class="col">Audio file<small>upload pannunga</small></span>
         <input id="file" type="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.opus,.webm,.flac" disabled aria-label="Transcribe an audio file">
       </label>
-      <button class="pill" id="sample" type="button" disabled>
-        <span>Sample clip <small>mic venaama try pannunga</small></span>
+      <button class="soft" id="sample" type="button" disabled>
+        <svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+        <span class="col">Sample clip<small>mic venaama try pannunga</small></span>
       </button>
     </div>
   </section>
 
   <section class="out-card" aria-label="Transcript">
     <div class="out-head">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
       <span class="tag">transcript</span>
     </div>
     <p id="output" lang="ta" aria-live="polite" data-placeholder="Ungal text inga varum…"></p>
     <p id="meta"></p>
     <div class="actions" id="actions" hidden>
-      <button class="pill" id="copy" type="button">copy</button>
-      <button class="pill" id="download" type="button">download</button>
-      <button class="pill" id="clear" type="button">clear</button>
+      <button id="copy" type="button">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Copy
+      </button>
+      <div class="row">
+        <button class="soft" id="download" type="button">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download
+        </button>
+        <button class="soft" id="clear" type="button">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          Clear
+        </button>
+      </div>
     </div>
-    <p class="anywhere" id="anywhere" hidden>ippo copy panni use pannunga: <b>WhatsApp · Instagram · Facebook · email</b></p>
+    <p class="anywhere" id="anywhere" hidden>ippo use pannunga: <b>WhatsApp · Instagram · Facebook · email</b></p>
   </section>
 
   <div id="forgetwrap"><button id="forget" class="link" type="button" hidden>Save aana model-ah remove pannunga</button></div>
-
-  <ol class="how">
-    <li><span class="n tag">01</span><b>Load pannunga</b>29.7 MB, oru thadava. Appuram cache-la.</li>
-    <li><span class="n tag">02</span><b>Pesunga</b>Record, or audio file upload, or sample clip.</li>
-    <li><span class="n tag">03</span><b>Use pannunga</b>Copy → paste. Ellam offline-um nadakkum.</li>
-  </ol>
 
   <footer>
     <a href="https://huggingface.co/udgamlabs/shruti-tamil">Shruti Tamil</a> (55.9M params, Apache-2.0) by
@@ -369,9 +378,15 @@ const waiting = new Map()
 
 const mb = (bytes) => (bytes / 1e6).toFixed(1)
 
-// ——— state strip: load → ready → listen → transcribe → done, felt at a glance
+// ——— inline SVG icons (no icon font: zero extra requests, works offline)
+const MIC_SVG = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><path d="M12 18v4"/></svg>'
+const STOP_SVG = '<svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>'
+const SUN_SVG = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'
+const MOON_SVG = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>'
+
+// ——— 3-step chips: load/ready → step 1, listen/transcribe → step 2, done → step 3
 const stepEls = [...document.querySelectorAll('#steps li')]
-const STEP_INDEX = { load: 0, ready: 1, listen: 2, transcribe: 3, done: 4 }
+const STEP_INDEX = { load: 0, ready: 1, listen: 1, transcribe: 1, done: 2 }
 function setStep(name) {
   const at = STEP_INDEX[name]
   stepEls.forEach((el, j) => {
@@ -383,19 +398,18 @@ function clearSteps() {
   stepEls.forEach((el) => el.classList.remove('on', 'done'))
 }
 
-// ——— theme toggle (remembers the choice; follows system pref on first visit)
+// ——— theme toggle (light by default for this audience; remembers the choice)
 function setTheme(t) {
   document.documentElement.dataset.theme = t
   try { localStorage.setItem('tamil-stt-theme', t) } catch (e) { /* private mode */ }
-  const next = t === 'dark' ? 'light' : 'dark'
-  ui.theme.textContent = next
-  ui.theme.setAttribute('aria-label', 'Switch to ' + next + ' theme')
-  document.querySelector('meta[name="theme-color"]').setAttribute('content', t === 'dark' ? '#16130f' : '#f6f2ea')
+  ui.theme.innerHTML = t === 'dark' ? SUN_SVG : MOON_SVG
+  ui.theme.setAttribute('aria-label', t === 'dark' ? 'Switch to light theme' : 'Switch to dark theme')
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', t === 'dark' ? '#171411' : '#faf7f2')
 }
 ;(function initTheme() {
   let saved = null
   try { saved = localStorage.getItem('tamil-stt-theme') } catch (e) {}
-  setTheme(saved || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'))
+  setTheme(saved || 'light')
 })()
 ui.theme.onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark')
 
@@ -428,11 +442,11 @@ function drawViz() {
   const active = !!mic
   const grad = vctx.createLinearGradient(0, 0, w, 0)
   const css = getComputedStyle(document.documentElement)
-  const c1 = css.getPropertyValue(active ? '--rec-1' : '--accent-1').trim() || '#c2401c'
-  const c2 = css.getPropertyValue(active ? '--rec-2' : '--accent-2').trim() || '#9a3213'
+  const c1 = css.getPropertyValue(active ? '--rec-1' : '--accent-1').trim() || '#d8481f'
+  const c2 = css.getPropertyValue(active ? '--rec-2' : '--accent-2').trim() || '#b23a17'
   grad.addColorStop(0, c1); grad.addColorStop(1, c2)
   vctx.fillStyle = grad
-  vctx.globalAlpha = active ? 0.95 : 0.35
+  vctx.globalAlpha = active ? 0.95 : 0.3
   const maxH = mid * 0.92
   for (let i = 0; i < BARS; i++) {
     const v = Math.max(0.02, bars[i])
@@ -624,12 +638,12 @@ function refresh() {
   if (mic) {
     ui.record.classList.add('recording')
     ui.micwrap.classList.add('recording')
-    ui.recordIcon.textContent = '■'
+    ui.recordIcon.innerHTML = STOP_SVG
     ui.record.setAttribute('aria-label', 'Stop recording')
   } else {
     ui.record.classList.remove('recording')
     ui.micwrap.classList.remove('recording')
-    ui.recordIcon.textContent = '●'
+    ui.recordIcon.innerHTML = MIC_SVG
     ui.record.setAttribute('aria-label', 'Record')
   }
   ui.record.disabled = !ready || (busy && !mic)
@@ -700,7 +714,7 @@ ui.download.onclick = () => {
   const blob = new Blob([ui.output.textContent], { type: 'text/plain;charset=utf-8' })
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
-  a.download = 'tamil-transcript.txt'
+  a.download = 'pesu-transcript.txt'
   a.click()
   URL.revokeObjectURL(a.href)
 }

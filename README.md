@@ -6,10 +6,11 @@ the transcript appears on their own device. Works offline after the first load.
 
 **Live:** https://rsenthilkumar6.github.io/tamil-stt-web/
 
-Light/dark theme, Tanglish UI, waveform visualizer, visible state strip
-(load → ready → listen → transcribe → done). Type: Space Grotesk + Noto Sans
-Tamil (Google Fonts CDN — the only external requests; offline falls back to
-system fonts). No icon fonts — every control is a text label.
+**Pesu** — mobile-first pocket app for non-technical users: speak Tamil, copy the
+text, use it anywhere. Light by default, big thumb-sized controls, inline SVG
+icons (no icon font), plain 3-step progress chips. Type: Space Grotesk +
+Noto Sans Tamil (Google Fonts CDN — the only external requests; offline falls
+back to system fonts).
 
 ## What it is
 

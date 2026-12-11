@@ -39,22 +39,24 @@ Bundled is faster and steadier (HF cold edges 2.5–3× slower), single-origin (
 third-party uptime dependency), and the served file's SHA-256 matches. Keep `bundled`
 as default; keep `?src=hf` only for future comparisons.
 
-## UI (2026-12-12 redesign v2, branch `ui-redesign-v2`)
+## UI (2026-12-12 redesign v3, branch `ui-redesign-v2`)
 
-- Editorial "field-notes" packaging: warm paper light/dark palettes, one vermilion
-  accent, hairline borders, flat surfaces. Replaces the v1 glassmorphism/gradient
-  look (rejected as AI-demo packaging per the owner's taste rules in
-  `~/Workspace/taste-os/`).
-- Tanglish copy throughout (not formal Tamil). Space Grotesk + Noto Sans Tamil
-  from Google Fonts CDN are **now the only external dependency** — Material Symbols
-  removed; every control is a text label, mic glyph is ●/■, theme toggle is a
-  text button. Offline the page falls back to system fonts.
-- Tamil typography: `line-height: 1.75` on `[lang="ta"]` (maathiraai headroom).
-- Visible state strip (`#steps`: load → ready → listen → transcribe → done) wired
-  to worker/mic states; "copy → use anywhere" line under the transcript.
-- Canvas waveform visualizer kept (fed by mic-block RMS, no worklet changes);
-  theme toggle + localStorage `tamil-stt-theme` kept; reduced-motion + safe-area kept.
-- `sw.js` SHELL_CACHE bumped to v3; **activate keeps `tamil-stt-model-v1`** so the
+- **Pesu** brand (owner-approved). Pocket-app packaging for the real audience:
+  non-technical mobile users — soft white/paper cards, big thumb-sized targets
+  (54 px buttons, 148 px mic), light by default (dark toggle, localStorage
+  `tamil-stt-theme`).
+- Inline SVG icons everywhere (mic/stop/upload/play/copy/download/trash/sun/moon)
+  — **no icon font at all**; Google Fonts (Space Grotesk + Noto Sans Tamil) is the
+  only external dependency; offline falls back to system fonts.
+- Plain 3-step live chips (`#steps`: 1 load pannunga / 2 pesunga / 3 copy
+  pannunga) instead of the v2 five-node technical strip; STEP_INDEX maps
+  load→0, ready/listen/transcribe→1, done→2.
+- H1 = the workflow: "Pesunga. Copy pannunga. Use pannunga."; privacy line
+  "Ungal voice, ungal device-la dhaan." above the fold.
+- Tamil typography: `line-height: 1.75` on `[lang="ta"]`.
+- Canvas waveform visualizer kept (mic-block RMS); reduced-motion + safe-area kept.
+- Footer attribution unchanged (owner liked it).
+- `sw.js` SHELL_CACHE bumped to v4; **activate keeps `tamil-stt-model-v1`** so the
   model cache survives shell updates.
 
 ## Upstream provenance
