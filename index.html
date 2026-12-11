@@ -6,9 +6,12 @@
   https://github.com/udgamlabs/shruti — the worker, the AudioWorklet capture and the
   Cactus needle WebAssembly engine are from that repo, with its notices kept.
 
-  UI v3 (2026-12-12): pocket-app packaging for non-technical mobile users — soft
-  cards, big thumb-sized targets, inline SVG icons (no icon font), plain 3-step
-  chips (load / pesunga / copy), light by default. Footer unchanged from v2.
+  UI v4 (2026-12-12): one flat paper surface, no card stack. Tamil script is the motif —
+  loop-shaped dial, ruled transcript, waveform. Temple-indigo structure + marigold signal
+  on rice paper; Catamaran (a Tamil+Latin pair) is the only type family. The journey is
+  speak → text: model load is a one-time strip that vanishes once ready (repeat visitors
+  never see it — cache auto-load goes straight to the dial), and copy lives right under
+  the dial. Mantra rises line-by-line on load (reduced-motion safe). Footer unchanged.
   Design rules: ~/Workspace/taste-os/.
 
   Serve this folder over http and open it (the microphone needs http://localhost or https):
@@ -18,220 +21,240 @@
   (?src=bundled) or from Hugging Face (?src=hf) — is SHA-256 checked, and is kept in
   Cache Storage; a service worker caches the page itself, so after the first load the
   page works offline. Audio is converted to 16 kHz mono in the page and never leaves
-  the device. No build step; the only external requests are Google Fonts for the two
-  type faces (system fallbacks offline).
+  the device. No build step; the only external requests are Google Fonts for the one
+  type face (system fallbacks offline).
 -->
 <html lang="ta" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#faf7f2">
+<meta name="theme-color" content="#f8f4eb">
 <meta name="description" content="Pesu — Tamil speech to text that runs 100% in your browser. Offline, private, free. Tamil + English + Tanglish. Speak, copy, use anywhere.">
 <title>Pesu · Tamil-la pesunga, text-ah maathom</title>
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Catamaran:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  /* ——— theme ——— */
+  /* ——— theme: rice paper, temple indigo, marigold signal ——— */
   :root, [data-theme="light"] {
     color-scheme: light;
-    --bg: #faf7f2; --bg-soft: #f1ece3;
-    --card: #ffffff; --card-border: #e8e1d6;
-    --ink: #211d18; --muted: #7a7264;
-    --accent-1: #d8481f; --accent-2: #b23a17;
-    --rec-1: #d8481f; --rec-2: #b23a17;
-    --accent-soft: rgba(216, 72, 31, .09);
-    --on-accent: #fff8f2;
-    --ok: #2f7d4f; --warn: #8a6100; --err: #b3261e;
-    --chip: #f3ede3;
-    --shadow: 0 10px 30px -12px rgba(60, 42, 20, .18);
+    --bg: #f8f4eb;
+    --panel: #fffcf5;
+    --ink: #221f1a;
+    --muted: #7c7466;
+    --struct: #2c3a6b;              /* headline, links, quiet icons */
+    --marigold: #e89b0c;            /* the only signal colour */
+    --marigold-deep: #9a6200;       /* marigold for small text, AA on paper */
+    --on-signal: #221f1a;           /* text on marigold */
+    --rec-1: #e89b0c; --rec-2: #9a6200;
+    --accent-1: #e89b0c;            /* kept: read by the waveform canvas */
+    --line: #e3dccb;
+    --rule: rgba(44, 58, 107, .16); /* transcript ruling */
+    --groove: rgba(44, 58, 107, .17);
+    --rec-wash: rgba(232, 155, 12, .10);
+    --err: #c93a1d;
+    --ok: #2f7d4f;
+    --chip: #f1ebdd;
   }
   [data-theme="dark"] {
     color-scheme: dark;
-    --bg: #171411; --bg-soft: #1e1a16;
-    --card: #241f19; --card-border: #3b332a;
-    --ink: #f0e9dd; --muted: #a89e8f;
-    --accent-1: #e56a43; --accent-2: #c2491f;
-    --rec-1: #e56a43; --rec-2: #c2491f;
-    --accent-soft: rgba(229, 106, 67, .14);
-    --on-accent: #201409;
-    --ok: #7cc79a; --warn: #d9a441; --err: #e57368;
-    --chip: #2e2820;
-    --shadow: 0 10px 30px -12px rgba(0, 0, 0, .5);
+    --bg: #161927;
+    --panel: #1f2436;
+    --ink: #f0ebdd;
+    --muted: #a29b8b;
+    --struct: #a5b2e6;
+    --marigold: #f0ac1f;
+    --marigold-deep: #f0ac1f;
+    --on-signal: #221f1a;
+    --rec-1: #f0ac1f; --rec-2: #d3920e;
+    --accent-1: #f0ac1f;
+    --line: #333a54;
+    --rule: rgba(165, 178, 230, .18);
+    --groove: rgba(240, 235, 221, .16);
+    --rec-wash: rgba(240, 172, 31, .10);
+    --err: #e57368;
+    --ok: #7cc79a;
+    --chip: #262c42;
   }
 
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
   body {
     background: var(--bg); color: var(--ink);
-    font: 17px/1.55 "Space Grotesk", "Noto Sans Tamil", system-ui, -apple-system, "Segoe UI", sans-serif;
+    font: 17px/1.55 "Catamaran", "Noto Sans Tamil", system-ui, -apple-system, "Segoe UI", sans-serif;
     -webkit-text-size-adjust: 100%;
     min-height: 100dvh;
   }
-  /* Tamil maathiraai (vowel signs) sit above/below the baseline — extra leading. */
+  /* Tamil maathiraai (vowel signs) sit above/below the baseline — extra leading.
+     Component rules later in the sheet may set their own line-height. */
   [lang="ta"] { line-height: 1.75; }
 
-  main { max-width: 460px; margin: 0 auto; padding: 0 18px calc(48px + env(safe-area-inset-bottom)); }
+  main { max-width: 480px; margin: 0 auto; padding: 0 18px calc(48px + env(safe-area-inset-bottom)); }
 
   .ico { width: 22px; height: 22px; flex: none; }
 
   /* ——— top bar ——— */
   header {
     display: flex; align-items: center; justify-content: space-between;
-    padding: 16px 0 10px;
+    padding: 16px 0 6px;
   }
   .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; letter-spacing: -.01em; }
   .brand .mark {
-    width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
-    background: var(--accent-1); color: var(--on-accent);
-    font-family: "Noto Sans Tamil", sans-serif; font-size: 20px; font-weight: 700; line-height: 1;
+    width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--marigold); color: var(--on-signal);
+    font-size: 19px; font-weight: 800; line-height: 1;
   }
   .iconbtn {
-    width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
-    border: 1px solid var(--card-border); background: var(--card); color: var(--ink);
+    width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+    border: 1px solid var(--line); background: transparent; color: var(--ink);
     cursor: pointer; touch-action: manipulation; transition: background .15s ease;
   }
   .iconbtn:hover { background: var(--chip); }
-  .iconbtn:focus-visible { outline: 2px solid var(--accent-1); outline-offset: 2px; }
+  .iconbtn:focus-visible { outline: 2px solid var(--struct); outline-offset: 2px; }
 
-  /* ——— hero ——— */
-  h1 {
-    margin: 18px 0 10px; font-size: clamp(30px, 9vw, 40px); font-weight: 700;
-    letter-spacing: -.02em; line-height: 1.18;
+  /* ——— hero: the mantra is the page's voice ——— */
+  .mantra {
+    margin: 24px 0 0; font-size: clamp(34px, 9.5vw, 46px); font-weight: 800;
+    color: var(--struct); letter-spacing: -.015em; line-height: 1.32;
   }
-  h1 .accent { color: var(--accent-1); }
-  .sub { margin: 0 0 4px; font-size: 17px; font-weight: 500; }
-  .sub-en { margin: 0 0 20px; color: var(--muted); font-size: 13.5px; }
+  .mantra span { display: block; opacity: 0; transform: translateY(12px); animation: rise .55s cubic-bezier(.2, .7, .3, 1) forwards; }
+  .mantra span:nth-child(2) { animation-delay: .13s; }
+  .mantra span:nth-child(3) { animation-delay: .26s; }
+  @keyframes rise { to { opacity: 1; transform: none; } }
 
-  /* ——— 3-step chips (live) ——— */
-  .steps {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
-    list-style: none; margin: 0 0 16px; padding: 0;
-  }
-  .steps li {
-    background: var(--card); border: 1px solid var(--card-border); border-radius: 14px;
-    padding: 10px 6px; text-align: center;
-    font: 600 12px/1.3 "Space Grotesk", "Noto Sans Tamil", sans-serif;
-    color: var(--muted); transition: background .2s ease, color .2s ease, border-color .2s ease;
-  }
-  .steps .n { display: block; font-size: 15px; font-weight: 700; margin-bottom: 2px; color: var(--ink); opacity: .45; }
-  .steps li.on { background: var(--accent-soft); border-color: var(--accent-1); color: var(--accent-1); }
-  .steps li.on .n { opacity: 1; color: var(--accent-1); }
-  .steps li.done { color: var(--ink); }
-  .steps li.done .n { opacity: .8; }
+  .privacy { margin: 16px 0 0; font-size: 18px; font-weight: 600; }
+  .privacy-en { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
 
-  /* ——— main card ——— */
-  .stage {
-    background: var(--card); border: 1px solid var(--card-border); border-radius: 22px;
-    box-shadow: var(--shadow);
-    padding: 26px 20px 22px; text-align: center;
+  /* ——— load strip: a one-time door, not a step. Gone once ready;
+     repeat visitors never see it (cache auto-load runs straight to the dial). ——— */
+  .loadstrip {
+    margin: 26px 0 0; padding: 14px 16px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+    display: grid; grid-template-columns: 1fr auto; gap: 8px 14px; align-items: center;
   }
-
-  #loadwrap { margin-bottom: 4px; }
+  .ls-text b { display: block; font-size: 15.5px; font-weight: 700; }
+  .ls-text span { display: block; font-size: 13px; color: var(--muted); }
   #load {
-    font: 600 16.5px/1.3 "Space Grotesk", "Noto Sans Tamil", sans-serif;
-    border: 0; border-radius: 14px; padding: 14px 22px; min-height: 54px; width: 100%;
-    background: var(--accent-1); color: var(--on-accent);
-    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-    transition: filter .15s ease; touch-action: manipulation;
+    font: 700 15.5px/1.2 "Catamaran", "Noto Sans Tamil", sans-serif;
+    border: 0; border-radius: 12px; padding: 13px 18px; min-height: 48px;
+    background: var(--marigold); color: var(--on-signal);
+    cursor: pointer; touch-action: manipulation; transition: filter .15s ease;
   }
-  #load:hover { filter: brightness(1.07); }
-  #load:disabled { opacity: .5; cursor: wait; }
-  #load:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-  #load small { display: block; font-weight: 400; font-size: 12.5px; opacity: .85; }
-  .bar { width: 100%; height: 6px; margin: 14px 0 4px; border-radius: 99px; background: var(--chip); overflow: hidden; }
-  .bar > div { height: 100%; width: 0%; border-radius: 99px; background: var(--accent-1); transition: width .2s ease; }
+  #load:hover:not(:disabled) { filter: brightness(1.06); }
+  #load:disabled { opacity: .55; cursor: wait; }
+  #load:focus-visible { outline: 3px solid var(--struct); outline-offset: 3px; }
+  .bar { grid-column: 1 / -1; height: 6px; border-radius: 99px; background: var(--chip); overflow: hidden; }
+  /* narrow phones: the strip stacks so the copy never wraps mid-phrase */
+  @media (max-width: 520px) {
+    .loadstrip { grid-template-columns: 1fr; }
+    #load { width: 100%; }
+  }
+  .bar > div { height: 100%; width: 0%; border-radius: 99px; background: var(--marigold); transition: width .2s ease; }
 
-  .mic-wrap { position: relative; width: 148px; height: 148px; margin: 22px auto 8px; }
+  /* ——— stage: the dial is the one bold object on the page ——— */
+  .stage {
+    margin-top: 30px; padding: 10px 8px 4px; text-align: center;
+    border-radius: 24px; transition: background .25s ease;
+  }
+  .stage.rec { background: var(--rec-wash); }
+
+  .mic-wrap {
+    position: relative; width: 160px; height: 160px; margin: 8px auto 4px; border-radius: 50%;
+    background: repeating-radial-gradient(circle at 50% 50%, transparent 0, transparent 10px, var(--groove) 10px, var(--groove) 11px);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
   #record {
-    position: relative; z-index: 1;
-    width: 148px; height: 148px; border-radius: 50%; cursor: pointer; border: 0;
-    background: var(--accent-1); color: var(--on-accent);
+    position: absolute; inset: 26px; border-radius: 50%; border: 0; cursor: pointer;
+    background: var(--marigold); color: var(--on-signal);
     display: grid; place-items: center;
-    box-shadow: var(--shadow);
-    transition: transform .18s ease, background .2s ease, filter .18s ease;
+    box-shadow: 0 8px 20px -10px rgba(120, 80, 0, .55);
+    transition: transform .18s ease, filter .18s ease, background .2s ease, box-shadow .2s ease;
     touch-action: manipulation;
   }
-  #record .ico { width: 54px; height: 54px; }
+  #record .ico { width: 46px; height: 46px; }
   #record:hover:not(:disabled) { transform: scale(1.03); filter: brightness(1.05); }
   #record:active:not(:disabled) { transform: scale(.97); }
-  #record:disabled { opacity: .35; cursor: not-allowed; box-shadow: none; }
-  #record:focus-visible { outline: 3px solid var(--ink); outline-offset: 5px; }
-  #record.recording { background: var(--ink); color: var(--bg); }
+  /* asleep: the dial waits, quiet — grooves still visible */
+  #record:disabled {
+    background: var(--panel); color: var(--muted); cursor: not-allowed;
+    box-shadow: inset 0 0 0 2px var(--line);
+  }
+  #record:focus-visible { outline: 3px solid var(--struct); outline-offset: 5px; }
   .mic-wrap::before {
     content: ""; position: absolute; inset: 0; border-radius: 50%;
-    border: 3px solid var(--accent-1); opacity: 0; pointer-events: none;
+    border: 3px solid var(--marigold); opacity: 0; pointer-events: none;
   }
   .mic-wrap.recording::before { animation: ring 1.5s ease-out infinite; }
   @keyframes ring {
     0% { transform: scale(1); opacity: .55; }
-    100% { transform: scale(1.4); opacity: 0; }
+    100% { transform: scale(1.35); opacity: 0; }
   }
 
-  /* the state line under the mic is the main guidance, not fine print */
-  #hint { margin: 12px 0 0; color: var(--ink); font-size: 16px; font-weight: 500; min-height: 1.5em; }
-  #hint .timer { font-variant-numeric: tabular-nums; color: var(--accent-1); font-weight: 600; }
-  #hint .live { color: var(--accent-1); }
+  /* the state line under the dial is the main guidance, not fine print */
+  #hint { margin: 14px 0 0; color: var(--ink); font-size: 16.5px; font-weight: 600; min-height: 1.5em; }
+  #hint .timer { font-variant-numeric: tabular-nums; color: var(--struct); font-weight: 700; }
+  #hint .live { color: var(--marigold-deep); }
 
-  #viz { display: block; width: 100%; height: 32px; margin: 8px auto 0; transition: height .2s ease; }
-  /* recording mode: the whole card says "we are listening" at a glance
+  #viz { display: block; width: 100%; height: 34px; margin: 10px auto 0; transition: height .2s ease; }
+  /* recording mode: the page says "we are listening" at a glance
      (Nielsen #1: visibility of system status) and the waveform gets room */
-  .stage.rec { background: var(--accent-soft); border-color: var(--accent-1); }
   .stage.rec #viz { height: 64px; }
 
   #status {
-    display: inline-block; margin: 12px auto 0; padding: 8px 16px;
-    border: 1px solid var(--card-border); border-radius: 999px; background: var(--chip);
-    min-height: 0; color: var(--muted); font-size: 13.5px;
+    display: inline-block; margin: 12px auto 0; padding: 7px 15px;
+    border: 1px solid var(--line); border-radius: 999px; background: transparent;
+    color: var(--muted); font-size: 13.5px;
   }
   #status.busy::after { content: "…"; animation: dots 1.2s steps(4, end) infinite; }
   @keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
-  #error { margin: 10px 0 0; color: var(--err); font-size: 14px; }
+  #error { margin: 10px 0 0; color: var(--err); font-size: 14px; font-weight: 500; }
 
-  .secondary { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+  .secondary { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 20px 6px 0; }
   .soft {
-    font: 600 14.5px/1.3 "Space Grotesk", "Noto Sans Tamil", sans-serif;
+    font: 600 14.5px/1.3 "Catamaran", "Noto Sans Tamil", sans-serif;
     display: inline-flex; align-items: center; justify-content: center; gap: 9px;
-    border: 1px solid var(--card-border); border-radius: 14px;
-    background: var(--bg-soft); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 14px;
+    background: transparent; color: var(--ink);
     min-height: 52px; padding: 10px 12px; cursor: pointer;
     transition: background .15s ease; touch-action: manipulation; position: relative;
   }
   .soft:hover:not(:disabled) { background: var(--chip); }
   .soft:disabled { opacity: .4; cursor: not-allowed; }
-  .soft:focus-visible { outline: 2px solid var(--accent-1); outline-offset: 2px; }
-  .soft .ico { color: var(--accent-1); }
+  .soft:focus-visible { outline: 2px solid var(--struct); outline-offset: 2px; }
+  .soft .ico { color: var(--struct); }
   .soft small { display: block; font-weight: 400; font-size: 11.5px; color: var(--muted); }
   .soft .col { text-align: left; }
   .file input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
   .file:has(input:disabled) { opacity: .4; cursor: not-allowed; }
   .file:has(input:disabled) input { cursor: not-allowed; }
 
-  /* ——— transcript ——— */
-  .out-card {
-    margin-top: 16px; background: var(--card); border: 1px solid var(--card-border);
-    border-radius: 22px; box-shadow: var(--shadow);
-    padding: 18px 18px 20px;
+  /* ——— transcript: ruled paper, right under the dial ——— */
+  .paper {
+    margin-top: 34px; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 18px;
+    padding: 18px 20px 22px;
   }
-  .out-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; color: var(--muted); }
-  .out-head .tag { font: 600 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .1em; text-transform: uppercase; }
+  .paper-head { margin-bottom: 4px; }
+  .paper-head .tag { color: var(--struct); font-weight: 700; font-size: 15px; }
   #output {
-    margin: 0; min-height: 96px; font-size: 22px; line-height: 1.75;
-    overflow-wrap: anywhere; font-weight: 450;
+    margin: 0; min-height: 102px; font-size: 21px; line-height: 34px; font-weight: 500;
+    overflow-wrap: anywhere;
+    background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 33px, var(--rule) 33px, var(--rule) 34px);
+    background-attachment: local; /* ruling scrolls with long transcripts */
   }
-  #output:empty::before { content: attr(data-placeholder); color: var(--muted); opacity: .6; font-size: 16px; }
-  #meta { margin: 10px 0 0; min-height: 1.4em; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  #output:empty::before { content: attr(data-placeholder); color: var(--muted); opacity: .65; }
+  #meta { margin: 8px 0 0; min-height: 1.4em; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
   .actions { display: grid; gap: 10px; margin-top: 14px; }
   #copy {
-    font: 600 16.5px/1.3 "Space Grotesk", "Noto Sans Tamil", sans-serif;
+    font: 700 16.5px/1.3 "Catamaran", "Noto Sans Tamil", sans-serif;
     border: 0; border-radius: 14px; min-height: 54px; width: 100%;
-    background: var(--accent-1); color: var(--on-accent); cursor: pointer;
+    background: var(--marigold); color: var(--on-signal); cursor: pointer;
     display: inline-flex; align-items: center; justify-content: center; gap: 10px;
     transition: filter .15s ease; touch-action: manipulation;
   }
-  #copy:hover { filter: brightness(1.07); }
-  #copy:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  #copy:hover { filter: brightness(1.06); }
+  #copy:focus-visible { outline: 3px solid var(--struct); outline-offset: 3px; }
   .actions .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .anywhere { margin: 12px 0 0; color: var(--muted); font-size: 13.5px; text-align: center; }
   .anywhere b { color: var(--ink); font-weight: 600; }
@@ -244,24 +267,23 @@
   @keyframes pop { from { transform: scale(.96); } to { transform: scale(1); } }
 
   /* ——— responsive ———
-     Mobile (<880px): one column, thumb-friendly stack (v3 layout).
+     Mobile (<880px): one column, thumb-friendly stack.
      Desktop (≥880px): two columns. F-pattern reading: headline top-left,
-     primary controls directly under it; transcript as a sticky right rail so
-     the result is always in view while the user acts (Gestalt: common region
-     keeps input and output visually separate but side-by-side). */
+     controls under it; transcript as a sticky right rail so the result is
+     always in view while the user acts (Gestalt: common region keeps input
+     and output visually separate but side-by-side). */
   .cols { display: grid; }
   .col-left, .col-right { min-width: 0; }
   @media (min-width: 880px) {
-    main { max-width: 1040px; }
-    .cols { grid-template-columns: minmax(0, 10fr) minmax(0, 9fr); gap: 30px; align-items: start; }
+    main { max-width: 1060px; }
+    .cols { grid-template-columns: minmax(0, 10fr) minmax(0, 9fr); gap: 36px; align-items: start; }
     .col-right { position: sticky; top: 22px; }
-    h1 { font-size: clamp(40px, 4.8vw, 58px); }
-    .sub { font-size: 18px; }
-    .stage { padding: 30px 28px 26px; }
-    .mic-wrap, #record { width: 160px; height: 160px; }
-    #record .ico { width: 58px; height: 58px; }
-    .out-card { padding: 22px 22px 24px; }
-    #output { font-size: 23px; }
+    .mantra { font-size: clamp(44px, 4.6vw, 60px); }
+    .privacy { font-size: 19px; }
+    .mic-wrap { width: 176px; height: 176px; }
+    #record { inset: 28px; }
+    #record .ico { width: 50px; height: 50px; }
+    .paper { margin-top: 6px; }
   }
 
   #forgetwrap { text-align: center; margin-top: 14px; }
@@ -272,20 +294,23 @@
   }
   .link:hover { color: var(--ink); }
 
-  /* ——— footer (unchanged from v2) ——— */
-  footer { margin: 30px 0 0; padding-top: 16px; border-top: 1px solid var(--card-border); font-size: 12.5px; color: var(--muted); line-height: 1.7; }
-  a { color: var(--accent-1); text-decoration: none; }
+  /* ——— footer (unchanged from v2/v3) ——— */
+  footer { margin: 34px 0 0; padding-top: 16px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); line-height: 1.7; }
+  a { color: var(--struct); text-decoration: none; }
   a:hover { text-decoration: underline; }
 
   [hidden] { display: none !important; }
 
   @media (max-width: 380px) {
-    .mic-wrap, #record { width: 128px; height: 128px; }
-    #record .ico { width: 46px; height: 46px; }
+    .mic-wrap { width: 144px; height: 144px; }
+    #record { inset: 24px; }
+    #record .ico { width: 42px; height: 42px; }
     #output { font-size: 20px; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
+    /* the mantra animates from opacity 0 — never leave it invisible */
+    .mantra span { opacity: 1 !important; transform: none !important; }
   }
 </style>
 </head>
@@ -298,26 +323,22 @@
 
   <div class="cols">
   <div class="col-left">
-  <h1>Pesunga.<br><span class="accent">Copy pannunga.</span><br>Use pannunga.</h1>
-  <p class="sub" lang="ta">Ungal voice, ungal device-la dhaan.</p>
-  <p class="sub-en">Tamil · English · code-mixed speech → text. No server, no login — free, and works offline.</p>
+  <h1 class="mantra"><span>Pesunga.</span><span>Copy pannunga.</span><span>Use pannunga.</span></h1>
+  <p class="privacy" lang="ta">Ungal voice, ungal device-la dhaan.</p>
+  <p class="privacy-en">Tamil, English, or both at once → text. No server, no login — free, and offline after one load.</p>
 
-  <ol class="steps" id="steps" aria-label="Progress">
-    <li><span class="n">1</span>load pannunga</li>
-    <li><span class="n">2</span>pesunga</li>
-    <li><span class="n">3</span>copy pannunga</li>
-  </ol>
+  <section class="loadstrip" id="loadwrap" aria-label="Model load">
+    <div class="ls-text">
+      <b>Model oru thadava download aagum</b>
+      <span>29.7 MB · appuram offline-um work aagum</span>
+    </div>
+    <button id="load" type="button">Load pannunga</button>
+    <div class="bar" id="progresswrap" hidden><div id="progress"></div></div>
+  </section>
 
   <section class="stage" id="stage" aria-label="Speech input">
-    <div id="loadwrap">
-      <button id="load" type="button">
-        <span>Model load pannunga<small>29.7 MB · oru thadava dhaan</small></span>
-      </button>
-      <div class="bar" id="progresswrap" hidden><div id="progress"></div></div>
-    </div>
-
     <div class="mic-wrap" id="micwrap">
-      <button id="record" type="button" disabled aria-label="Record"><span id="record-icon" aria-hidden="true"></span></button>
+      <button id="record" type="button" disabled aria-label="Record"><span id="record-icon" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><path d="M12 18v4"/></svg></span></button>
     </div>
     <p id="hint">Munnadi model load pannunga — 29.7 MB, oru thadava</p>
 
@@ -340,11 +361,8 @@
   </div>
 
   <div class="col-right">
-  <section class="out-card" aria-label="Transcript">
-    <div class="out-head">
-      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-      <span class="tag">ungal text</span>
-    </div>
+  <section class="paper" aria-label="Transcript">
+    <div class="paper-head"><span class="tag" lang="ta">ungal text</span></div>
     <p id="output" lang="ta" aria-live="polite" data-placeholder="Ungal text inga varum…"></p>
     <p id="meta"></p>
     <div class="actions" id="actions" hidden>
@@ -376,7 +394,7 @@
     page based on the <a href="https://github.com/udgamlabs/shruti/tree/main/examples/browser">Shruti browser example</a> ·
     training data CC-BY-4.0/CC0 (AI4Bharat, SPRING-IIT Madras, ARTPARK-IISc, LibriSpeech, Common Voice) ·
     sample clip CC BY-SA 4.0, Sriveenkat ·
-    type: Space Grotesk + Noto Sans Tamil ·
+    type: Catamaran (Tamil + Latin) ·
     source: <a href="https://github.com/rsenthilkumar6/tamil-stt-web">github.com/rsenthilkumar6/tamil-stt-web</a>
   </footer>
 </main>
@@ -428,7 +446,7 @@ const STOP_SVG = '<svg class="ico" viewBox="0 0 24 24" fill="currentColor" strok
 const SUN_SVG = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'
 const MOON_SVG = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>'
 
-// ——— the guidance line under the mic: one plain sentence per state, never fine print
+// ——— the guidance line under the dial: one plain sentence per state, never fine print
 const H_NOT_READY = 'Munnadi model load pannunga — 29.7 MB, oru thadava'
 const H_READY = 'Ida adunga — Tamil-la pesunga'
 const H_REC = 'Recording… pesunga. Aagama stop adunga.'
@@ -436,27 +454,13 @@ const H_BUSY = 'Maathom… konjam wait pannunga'
 const H_DONE = 'Ready! Copy pannunga — eppadum use pannunga'
 const setHint = (t) => { ui.hint.textContent = t }
 
-// ——— 3-step chips: load/ready → step 1, listen/transcribe → step 2, done → step 3
-const stepEls = [...document.querySelectorAll('#steps li')]
-const STEP_INDEX = { load: 0, ready: 1, listen: 1, transcribe: 1, done: 2 }
-function setStep(name) {
-  const at = STEP_INDEX[name]
-  stepEls.forEach((el, j) => {
-    el.classList.toggle('on', j === at)
-    el.classList.toggle('done', j < at)
-  })
-}
-function clearSteps() {
-  stepEls.forEach((el) => el.classList.remove('on', 'done'))
-}
-
 // ——— theme toggle (light by default for this audience; remembers the choice)
 function setTheme(t) {
   document.documentElement.dataset.theme = t
   try { localStorage.setItem('tamil-stt-theme', t) } catch (e) { /* private mode */ }
   ui.theme.innerHTML = t === 'dark' ? SUN_SVG : MOON_SVG
   ui.theme.setAttribute('aria-label', t === 'dark' ? 'Switch to light theme' : 'Switch to dark theme')
-  document.querySelector('meta[name="theme-color"]').setAttribute('content', t === 'dark' ? '#171411' : '#faf7f2')
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', t === 'dark' ? '#161927' : '#f8f4eb')
 }
 ;(function initTheme() {
   let saved = null
@@ -492,10 +496,19 @@ function drawViz() {
   const mid = h / 2
   const bw = (w / BARS) * 0.55
   const active = !!mic
+  // at rest the instrument is a single quiet string, not a row of dead dashes
+  if (!active && smooth < 0.01 && pending < 0.01) {
+    const css = getComputedStyle(document.documentElement)
+    vctx.fillStyle = css.getPropertyValue('--accent-1').trim() || '#e89b0c'
+    vctx.globalAlpha = 0.3
+    vctx.fillRect(0, mid - dpr, w, 2 * dpr)
+    vctx.globalAlpha = 1
+    return
+  }
   const grad = vctx.createLinearGradient(0, 0, w, 0)
   const css = getComputedStyle(document.documentElement)
-  const c1 = css.getPropertyValue(active ? '--rec-1' : '--accent-1').trim() || '#d8481f'
-  const c2 = css.getPropertyValue(active ? '--rec-2' : '--accent-2').trim() || '#b23a17'
+  const c1 = css.getPropertyValue(active ? '--rec-1' : '--accent-1').trim() || '#e89b0c'
+  const c2 = css.getPropertyValue(active ? '--rec-2' : '--rec-2').trim() || '#9a6200'
   grad.addColorStop(0, c1); grad.addColorStop(1, c2)
   vctx.fillStyle = grad
   vctx.globalAlpha = active ? 0.95 : 0.3
@@ -523,7 +536,6 @@ function load() {
   ready = false
   ui.load.disabled = true
   ui.error.textContent = ''
-  setStep('load')
   setStatus('Engine start aaguthu', true)
   loadStarted = performance.now()
   worker = new Worker('shruti-worker.js')
@@ -536,7 +548,6 @@ function fail(message) {
   ui.progresswrap.hidden = true
   ui.loadwrap.hidden = false
   ui.load.disabled = false
-  clearSteps()
   setStatus('Not running')
   ui.error.textContent = message
 }
@@ -554,7 +565,6 @@ function onMessage(m) {
     ui.progresswrap.hidden = true
     ui.loadwrap.hidden = true
     ui.forget.hidden = !m.saved
-    setStep('ready')
     const secs = ((performance.now() - loadStarted) / 1000).toFixed(1)
     if (m.source === 'cache') setStatus('Ready — cache-la irukku, download theva illa')
     else if (m.saved) setStatus(`Ready — ${secs}s-la download aachu, next time fast`)
@@ -584,7 +594,6 @@ async function run(getAudio, kind) {
   refresh()
   ui.output.textContent = ''
   ui.error.textContent = ''
-  setStep('transcribe')
   setHint(H_BUSY)
   setStatus('Transcribe maduthom', true)
   try {
@@ -595,13 +604,11 @@ async function run(getAudio, kind) {
     // human meta, not engineering meta: language + how fast, nothing else
     ui.meta.textContent = (r.language ? (LANG_NAMES[r.language] || r.language) : '')
       + ((r.language ? ' · ' : '') + (r.ms / 1000).toFixed(1) + ' s-la maathom')
-    setStep('done')
     setHint(H_DONE)
     setStatus('Done ✓')
   } catch (e) {
     ui.meta.textContent = ''
     ui.error.textContent = e.message
-    stepEls[STEP_INDEX.transcribe].classList.remove('on')
     setHint(ready ? H_READY : H_NOT_READY)
     setStatus('Error')
   } finally {
@@ -731,7 +738,6 @@ ui.record.onclick = async () => {
     mic = await openMic()
     ui.output.textContent = ''
     ui.meta.textContent = ''
-    setStep('listen')
     setHint(H_REC)
   } catch (e) {
     busy = false
@@ -791,7 +797,6 @@ ui.forget.onclick = async () => {
   if (worker) worker.terminate()
   worker = null
   ready = false
-  clearSteps()
   try { await caches.delete(CACHE_NAME) } catch (e) { /* nothing stored */ }
   ui.forget.hidden = true
   ui.loadwrap.hidden = false

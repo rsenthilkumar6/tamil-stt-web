@@ -39,36 +39,52 @@ Bundled is faster and steadier (HF cold edges 2.5–3× slower), single-origin (
 third-party uptime dependency), and the served file's SHA-256 matches. Keep `bundled`
 as default; keep `?src=hf` only for future comparisons.
 
-## UI (2026-12-12 redesign v3, branch `ui-redesign-v2`)
+## UI (2026-12-12 redesign v4, branch `ui-redesign-v4`)
 
-- **Pesu** brand (owner-approved). Pocket-app packaging for the real audience:
-  non-technical mobile users — soft white/paper cards, big thumb-sized targets
-  (54 px buttons, 148 px mic), light by default (dark toggle, localStorage
-  `tamil-stt-theme`).
-- Inline SVG icons everywhere (mic/stop/upload/play/copy/download/trash/sun/moon)
-  — **no icon font at all**; Google Fonts (Space Grotesk + Noto Sans Tamil) is the
-  only external dependency; offline falls back to system fonts.
-- Plain 3-step live chips (`#steps`: 1 load pannunga / 2 pesunga / 3 copy
-  pannunga) instead of the v2 five-node technical strip; STEP_INDEX maps
-  load→0, ready/listen/transcribe→1, done→2.
-- H1 = the workflow: "Pesunga. Copy pannunga. Use pannunga."; privacy line
-  "Ungal voice, ungal device-la dhaan." above the fold.
-- Tamil typography: `line-height: 1.75` on `[lang="ta"]`.
-- Canvas waveform visualizer kept (mic-block RMS); reduced-motion + safe-area kept.
-- Recording card has a loud recording mode (`.stage.rec`: accent tint + 64px
-  waveform) and one plain guidance sentence per state under the mic (`H_*`
-  constants — never fine print). Transcript card: "ungal text" header, human meta
-  (language + seconds, no engineering numbers), Share (Web Share API, falls back
-  to Save) instead of Download — the audience lives on social apps.
-- Responsive: one column <880px (thumb-friendly stack); ≥880px two columns —
-  left rail = headline/steps/controls (F-pattern), right rail = sticky transcript.
-- UX laws applied + annotated in the CSS: Fitts (big close targets), Hick (one
-  primary CTA per state), Nielsen #1 status visibility + #6 recognition over
-  recall, peak-end (Copy pops in on success), Gestalt common region, progressive
-  disclosure (meta/forget de-emphasized).
-- Footer attribution unchanged (owner liked it).
-- `sw.js` SHELL_CACHE bumped to v6; **activate keeps `tamil-stt-model-v1`** so the
-  model cache survives shell updates.
+- **Pesu** brand (owner-approved). For the real audience: non-technical mobile
+  users — big thumb-sized targets (54 px buttons, 160 px dial), light by default
+  (dark toggle, localStorage `tamil-stt-theme`).
+- **v4 concept — the script is the motif.** One flat paper surface, no card
+  stack: loop-shaped dial (grooved rings), ruled transcript ("ungal text" sits
+  on notebook baselines, `background-attachment: local`), waveform echoing the
+  letterforms. Palette: rice paper `#f8f4eb`, temple indigo `#2c3a6b`
+  (structure: headline/links/icons), marigold `#e89b0c` (the only signal
+  colour: CTA, active state, recording), kumkum `#c93a1d` (errors only).
+  Dark = indigo night `#161927`.
+- **Type: Catamaran only** (Google Fonts — a Tamil+Latin pair, rounded
+  terminals; weights 400-800). One family covers code-mixed text natively;
+  Noto Sans Tamil kept only as a fallback name in the font stack. The only
+  external dependency; offline falls back to system fonts.
+- **No progress rail** (owner call 2026-12-12: load is a one-time
+  precondition, copy is a trailing action — neither is a journey step).
+  Instead: the **load strip** (`#loadwrap`) is a one-time door — slim panel
+  with size note + Load button + progress bar; hidden on `ready`, and
+  repeat visitors never see it (cache auto-load runs straight to the dial).
+  In-use state lives in the hint line + status pill only. `setStep`/
+  `STEP_INDEX`/`#steps` removed from JS.
+- H1 mantra kept (owner liked it): "Pesunga. Copy pannunga. Use pannunga." —
+  three indigo beats, staggered rise-in on load (reduced-motion: shown
+  instantly, never invisible). Privacy line "Ungal voice, ungal device-la
+  dhaan." above the fold.
+- Tamil typography: `line-height: 1.75` on `[lang="ta"]` (component rules may
+  override with their own leading).
+- Canvas waveform visualizer kept (mic-block RMS; reads `--rec-1/2`,
+  `--accent-1`); reduced-motion + safe-area kept. Recording mode: `.stage.rec`
+  marigold wash + ring pulse + 64px waveform; one plain guidance sentence per
+  state under the dial (`H_*` constants — never fine print). Share (Web Share
+  API, falls back to Save) instead of Download — the audience lives on social
+  apps. Copy is marigold with ink text; everything else quiet/outline.
+- Responsive: one column <880px (thumb-friendly stack); >=880px two columns —
+  left rail = headline/strip/dial (F-pattern), right rail = sticky ruled
+  transcript.
+- UX laws kept + annotated in the CSS: Fitts, Hick (one primary CTA per
+  posture), Nielsen #1 status visibility, peak-end (Copy pops in on success),
+  Gestalt common region, progressive disclosure (meta/forget de-emphasized).
+- Footer attribution unchanged (owner liked it); type credit now Catamaran.
+- `sw.js` SHELL_CACHE bumped to v7; **activate keeps `tamil-stt-model-v1`** so
+  the model cache survives shell updates.
+- v3 history (branch `ui-redesign-v2`, commits 5192efc..ac9d5b3): cream +
+  terracotta card design, 3-step chips, Space Grotesk — superseded by v4.
 
 ## Upstream provenance
 
