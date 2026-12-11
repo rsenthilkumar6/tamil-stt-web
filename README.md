@@ -8,7 +8,8 @@ the transcript appears on their own device. Works offline after the first load.
 
 **Pesu** — mobile-first pocket app for non-technical users: speak Tamil, copy the
 text, use it anywhere. Light by default, big thumb-sized controls, inline SVG
-icons (no icon font), plain 3-step progress chips. Type: Space Grotesk +
+icons (no icon font), plain 3-step progress chips. Responsive: single column on
+phones, two-column layout with a sticky transcript rail on desktop (≥880px). Type: Space Grotesk +
 Noto Sans Tamil (Google Fonts CDN — the only external requests; offline falls
 back to system fonts).
 

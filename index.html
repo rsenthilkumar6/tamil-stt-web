@@ -231,6 +231,34 @@
   .anywhere { margin: 12px 0 0; color: var(--muted); font-size: 13.5px; text-align: center; }
   .anywhere b { color: var(--ink); font-weight: 600; }
 
+  /* press feedback (Nielsen: visibility of system status at the moment of action) */
+  #load:active:not(:disabled), #copy:active, .soft:active:not(:disabled) { transform: scale(.98); }
+  /* peak-end rule: the last thing a user sees after work lands is a welcoming,
+     confident Copy — give it one small arrival pop */
+  #actions:not([hidden]) #copy { animation: pop .35s ease; }
+  @keyframes pop { from { transform: scale(.96); } to { transform: scale(1); } }
+
+  /* ——— responsive ———
+     Mobile (<880px): one column, thumb-friendly stack (v3 layout).
+     Desktop (≥880px): two columns. F-pattern reading: headline top-left,
+     primary controls directly under it; transcript as a sticky right rail so
+     the result is always in view while the user acts (Gestalt: common region
+     keeps input and output visually separate but side-by-side). */
+  .cols { display: grid; }
+  .col-left, .col-right { min-width: 0; }
+  @media (min-width: 880px) {
+    main { max-width: 1040px; }
+    .cols { grid-template-columns: minmax(0, 10fr) minmax(0, 9fr); gap: 30px; align-items: start; }
+    .col-right { position: sticky; top: 22px; }
+    h1 { font-size: clamp(40px, 4.8vw, 58px); }
+    .sub { font-size: 18px; }
+    .stage { padding: 30px 28px 26px; }
+    .mic-wrap, #record { width: 160px; height: 160px; }
+    #record .ico { width: 58px; height: 58px; }
+    .out-card { padding: 22px 22px 24px; }
+    #output { font-size: 23px; }
+  }
+
   #forgetwrap { text-align: center; margin-top: 14px; }
   .link {
     border: 0; background: none; padding: 6px; cursor: pointer;
@@ -263,6 +291,8 @@
     <button id="theme" class="iconbtn" type="button" aria-label="Switch to dark theme"></button>
   </header>
 
+  <div class="cols">
+  <div class="col-left">
   <h1>Pesunga.<br><span class="accent">Copy pannunga.</span><br>Use pannunga.</h1>
   <p class="sub" lang="ta">Ungal voice, ungal device-la dhaan.</p>
   <p class="sub-en">Tamil · English · code-mixed speech → text. No server, no login — free, and works offline.</p>
@@ -302,7 +332,9 @@
       </button>
     </div>
   </section>
+  </div>
 
+  <div class="col-right">
   <section class="out-card" aria-label="Transcript">
     <div class="out-head">
       <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
@@ -330,6 +362,8 @@
   </section>
 
   <div id="forgetwrap"><button id="forget" class="link" type="button" hidden>Save aana model-ah remove pannunga</button></div>
+  </div>
+  </div>
 
   <footer>
     <a href="https://huggingface.co/udgamlabs/shruti-tamil">Shruti Tamil</a> (55.9M params, Apache-2.0) by

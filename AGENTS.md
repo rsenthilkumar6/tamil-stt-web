@@ -55,8 +55,14 @@ as default; keep `?src=hf` only for future comparisons.
   "Ungal voice, ungal device-la dhaan." above the fold.
 - Tamil typography: `line-height: 1.75` on `[lang="ta"]`.
 - Canvas waveform visualizer kept (mic-block RMS); reduced-motion + safe-area kept.
+- Responsive: one column <880px (thumb-friendly stack); ≥880px two columns —
+  left rail = headline/steps/controls (F-pattern), right rail = sticky transcript.
+- UX laws applied + annotated in the CSS: Fitts (big close targets), Hick (one
+  primary CTA per state), Nielsen #1 status visibility + #6 recognition over
+  recall, peak-end (Copy pops in on success), Gestalt common region, progressive
+  disclosure (meta/forget de-emphasized).
 - Footer attribution unchanged (owner liked it).
-- `sw.js` SHELL_CACHE bumped to v4; **activate keeps `tamil-stt-model-v1`** so the
+- `sw.js` SHELL_CACHE bumped to v5; **activate keeps `tamil-stt-model-v1`** so the
   model cache survives shell updates.
 
 ## Upstream provenance
